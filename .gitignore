@@ -1,0 +1,52 @@
+# ---------------------------------------------------------------------------
+# MySafePass Android - Git 忽略规则
+# 只提交源码与构建描述文件；签名材料、构建产物、本机状态一律排除。
+# ---------------------------------------------------------------------------
+
+# ---- 签名与密钥（集中存放于 signing/，绝不提交）----
+signing/
+*.keystore
+*.jks
+
+# ---- 本机 SDK 路径（Android Studio / 命令行在本机生成）----
+local.properties
+
+# ---- Gradle / Kotlin 构建产物 ----
+.gradle/
+.kotlin/
+**/build/
+
+# ---- 发布产物（APK/AAB 只通过 GitHub Releases 分发）----
+dist/
+*.apk
+*.aab
+
+# ---- 崩溃转储 ----
+*.hprof
+
+# ---- IDE / 编辑器 ----
+.idea/
+*.iml
+.vscode/
+
+# ---- 操作系统噪声 ----
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ---- 日志与临时文件 ----
+*.log
+*.tmp
+*.bak
+
+# ---- 密码库数据 ----
+*.spv
+# 跨端互操作测试用的固定样本（体积很小，测试必需）
+!core/src/test/resources/interop/*.spv
+
+# ---- 本机协作备忘与可复用规范（按用户要求不入库）----
+AGENTS.md
+docs/changelog-spec.md
+
+# ---- 工具本地状态：含本机路径日志、截图、二维码等 ----
+.workbuddy/

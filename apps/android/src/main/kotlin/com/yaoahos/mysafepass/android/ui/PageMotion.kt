@@ -1,0 +1,80 @@
+package com.yaoahos.mysafepass.android.ui
+
+import androidx.compose.animation.ContentTransform
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.ui.unit.IntOffset
+
+/**
+ * 全应用统一的页面转场参数，与 MyFileBox 的 PageMotion 保持一致：
+ * 前进时新页整屏从右侧推入、旧页只让出三分之一；返回时严格反过来。
+ * 只有水平位移，不做缩放、不做淡入淡出，避免文字在动画里发虚。
+ *
+ * 底栏切换也是一次页面转场，只是方向按底栏左右顺序、时长更短——见 [tabTransition]。
+ */
+object PageMotion {
+    /** 前进与返回都是 300ms。 */
+    const val DURATION_MS = 300
+
+    /**
+     * 底栏切换单独用更短的时长。底栏是平级入口，用户常连续快速点击：
+     * 300ms 期间状态已切到目标栏、画面还在滑动，重复点击会被「已是当前栏」挡掉，
+     * 主观上就像「卡在上一栏 / 切不过去」。180ms 让画面尽快追上状态。
+     */
+    const val TAB_DURATION_MS = 180
+
+    val Easing = FastOutSlowInEasing
+
+    /** 左边缘滑动返回的可起手宽度（dp）。 */
+    const val EDGE_DP = 20
+
+    /** 松手提交阈值：位移超过 30% 页宽才真正返回。 */
+    const val COMMIT_RATIO = 0.30f
+}
+
+/**
+ * 页面转场规格。
+ *
+ * | 方向 | 进入 | 退出 |
+ * |------|------|------|
+ * | 前进 | slideInHorizontally { it }      | slideOutHorizontally { -it / 3 } |
+ * | 返回 | slideInHorizontally { -it / 3 } | slideOutHorizontally { it }      |
+ *
+ * zIndex：前进时新页盖住旧页；返回时当前页盖住即将回来的上一页，
+ * 否则返回动画里「目标页」会压在正在退出的当前页上面，看起来是倒放的。
+ */
+fun pageTransition(forward: Boolean): ContentTransform {
+    val spec = tween<IntOffset>(PageMotion.DURATION_MS, easing = PageMotion.Easing)
+    val enter = if (forward) {
+        slideInHorizontally(animationSpec = spec) { it }
+    } else {
+        slideInHorizontally(animationSpec = spec) { -it / 3 }
+    }
+    val exit = if (forward) {
+        slideOutHorizontally(animationSpec = spec) { -it / 3 }
+    } else {
+        slideOutHorizontally(animationSpec = spec) { it }
+    }
+    return (enter togetherWith exit).apply {
+        targetContentZIndex = if (forward) 1f else -1f
+    }
+}
+
+/**
+ * 底栏之间的转场：整屏左右平移，像翻相邻的两页。
+ *
+ * 方向由底栏在底栏条里的左右顺序决定（往右切 = 新页从右边进来、旧页往左走出），
+ * 与「这是第几次切换、以前去过哪一栏」无关，来回切不会出现一会左一会右。
+ * 与 MyFileBox 的 tabTransition 同参数、同语义；也复用页面的水平位移，不做缩放淡入。
+ */
+fun tabTransition(toRight: Boolean): ContentTransform {
+    val spec = tween<IntOffset>(PageMotion.TAB_DURATION_MS, easing = PageMotion.Easing)
+    val enter = slideInHorizontally(animationSpec = spec) { if (toRight) it else -it }
+    val exit = slideOutHorizontally(animationSpec = spec) { if (toRight) -it else it }
+    return (enter togetherWith exit).apply {
+        targetContentZIndex = 1f
+    }
+}

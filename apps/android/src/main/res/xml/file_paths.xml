@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- FileProvider 只暴露确实会对外分享的子目录：
+     updates/ 放应用内更新下载的安装包，exports/ 放导出后的临时文件。
+     条目级附件已从模型移除，不再声明 attachments 目录。 -->
+<paths>
+    <cache-path name="updates" path="updates/" />
+    <files-path name="exports" path="exports/" />
+</paths>
