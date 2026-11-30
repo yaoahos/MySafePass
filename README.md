@@ -3,7 +3,7 @@
 MySafePass 是一个离线优先的密码管理器。当前提供 Android 客户端，使用 Kotlin + Jetpack Compose 实现；共享核心为纯 Kotlin/JVM。数据默认只保存在本机，通过主密码派生密钥后加密存储；需要多设备同步时，可选用任意兼容 WebDAV 的网盘。
 
 - 项目名：`MySafePass`
-- 包名：`com.yaoahos.mysafepass`；调试版为 `com.yaoahos.mysafepass.debug`，显示名「MySafePass 调试版」，版本号为正式版加 `-debug` 后缀（当前 `1.0.0-debug`），可与正式版同机共存。
+- 包名：`com.yaoahos.mysafepass`
 - 正式版本：`1.0.0`（versionCode 1）
 - 最低系统：Android 8.0（API 26）
 - 目标系统：Android 15（API 35）
@@ -180,7 +180,7 @@ apps/android/build/outputs/apk/debug/MySafePass-1.0.0-debug.apk
 
 ### 4. 正式构建
 
-正式构建需要自己的 release keystore，集中放在项目 `signing/` 目录（该目录已被 `.gitignore` 忽略，绝不入库）：
+正式构建需要自己的 release keystore，统一放在项目 `signing/` 目录：
 
 ```text
 signing/mysafepass-release.keystore
@@ -320,7 +320,7 @@ Gradle 模块路径：
 
 包名说明：
 
-- Android `applicationId`：`com.yaoahos.mysafepass`（调试构建为 `com.yaoahos.mysafepass.debug`）
+- Android `applicationId`：`com.yaoahos.mysafepass`
 - Android 命名空间：`com.yaoahos.mysafepass.android`
 - 核心库包名：`com.yaoahos.mysafepass.core`
 
