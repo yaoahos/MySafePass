@@ -20,11 +20,11 @@ MySafePass 是一个离线优先的密码管理器。当前提供 Android 客户
 
 | 解锁 | 侧边导航 | 密码库 |
 | :---: | :---: | :---: |
-| <img src="docs/screenshots/01-unlock.png" width="208" alt="解锁"> | <img src="docs/screenshots/02-drawer.png" width="208" alt="侧边导航"> | <img src="docs/screenshots/03-vault.png" width="208" alt="密码库"> |
+| <img src="docs/screenshots/01-unlock.png" width="268" alt="解锁"> | <img src="docs/screenshots/02-drawer.png" width="268" alt="侧边导航"> | <img src="docs/screenshots/03-vault.png" width="268" alt="密码库"> |
 
 | 工具 | 设置 | 安全中心 |
 | :---: | :---: | :---: |
-| <img src="docs/screenshots/04-tools.png" width="208" alt="工具"> | <img src="docs/screenshots/05-settings.png" width="208" alt="设置"> | <img src="docs/screenshots/06-security.png" width="208" alt="安全中心"> |
+| <img src="docs/screenshots/04-tools.png" width="268" alt="工具"> | <img src="docs/screenshots/05-settings.png" width="268" alt="设置"> | <img src="docs/screenshots/06-security.png" width="268" alt="安全中心"> |
 
 ---
 
