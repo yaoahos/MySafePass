@@ -126,7 +126,7 @@ fun VaultContent(
         state.dataVersion
     ) { visibleItems(state) }
     val labels = state.activeVault?.labels.orEmpty()
-        .sortedWith(compareBy<Label> { it.sortOrder }.thenBy { it.name })
+        .sortedWith(TitleOrder.labelComparator())
     val listState = rememberLazyListState()
     val loadIcons = true
     val activeLabelName = labels.firstOrNull { it.id == state.filterLabelId }?.name

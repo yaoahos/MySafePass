@@ -91,6 +91,16 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
+/**
+ * 行内小图标的触控区（dp）。
+ *
+ * 图标本身只有 15–18dp，指头按下去的是这块触控区。Material 建议 48dp，
+ * 但字段行一行最多四个图标（打开 / 历史 / 显隐 / 导出），按 48dp 排下来
+ * 光按钮就要 192dp，手机上字段值只剩两个字的宽度。40dp 是折中：
+ * 30dp 太窄、边缘经常点空，40dp 比它好按得多，又不至于把值挤扁。
+ */
+private val RowIconTouch = 40.dp
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ItemViewScreen(viewModel: AppViewModel, state: AppUiState, itemId: String) {
@@ -286,13 +296,13 @@ fun ItemViewScreen(viewModel: AppViewModel, state: AppUiState, itemId: String) {
                                     textAlign = TextAlign.Center,
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .padding(horizontal = 32.dp)
+                                        .padding(horizontal = RowIconTouch)
                                 )
                                 IconButton(
                                     onClick = { openUrl() },
                                     modifier = Modifier
                                         .align(Alignment.CenterEnd)
-                                        .size(30.dp)
+                                        .size(RowIconTouch)
                                 ) {
                                     Icon(
                                         Icons.AutoMirrored.Outlined.OpenInNew,
@@ -312,10 +322,10 @@ fun ItemViewScreen(viewModel: AppViewModel, state: AppUiState, itemId: String) {
                                 thickness = 1.dp,
                                 color = MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)
                             )
-                            // 与网址、密码行保持同一行高（那两行被 30dp 的行内图标撑着），
+                            // 与网址、密码行保持同一行高（那两行被行内图标的触控区撑着），
                             // 三行等高、分隔线间距才会均匀。
                             Row(
-                                modifier = Modifier.fillMaxWidth().heightIn(min = 30.dp),
+                                modifier = Modifier.fillMaxWidth().heightIn(min = RowIconTouch),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text(
@@ -339,14 +349,13 @@ fun ItemViewScreen(viewModel: AppViewModel, state: AppUiState, itemId: String) {
                                 color = MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)
                             )
                             // 不放在行内的复制按钮：点击整行即可复制，右侧只留显隐键，
-                            // 左右各 30dp 对称占位（与上方网址行的图标同尺寸），密码文字才真正居中；
-                            // 显隐键必须显式给 30dp，否则 IconButton 默认的 48dp 最小触控区
-                            // 会把这一行撑得比网址/账号高出一截。
+                            // 左右各留一个图标宽度的对称占位（与上方网址行的图标同尺寸），
+                            // 密码文字才真正居中。
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Spacer(Modifier.width(30.dp))
+                                Spacer(Modifier.width(RowIconTouch))
                                 Text(
                                     if (showPassword) password else "•".repeat(password.length.coerceIn(8, 16)),
                                     fontSize = 15.sp,
@@ -360,7 +369,7 @@ fun ItemViewScreen(viewModel: AppViewModel, state: AppUiState, itemId: String) {
                                 )
                                 IconButton(
                                     onClick = { showPassword = !showPassword },
-                                    modifier = Modifier.size(30.dp)
+                                    modifier = Modifier.size(RowIconTouch)
                                 ) {
                                     Icon(
                                         if (showPassword) Icons.Outlined.VisibilityOff
@@ -641,8 +650,7 @@ private fun FieldRow(
                 modifier = Modifier.weight(1f)
             )
             if (isUrl && value.isNotBlank()) {
-                // 行内图标统一 30dp：默认 48dp 触控区会把这一行撑高，和其它行的图标也不齐。
-                IconButton(onClick = { onOpenUrl(field.value) }, modifier = Modifier.size(30.dp)) {
+                IconButton(onClick = { onOpenUrl(field.value) }, modifier = Modifier.size(RowIconTouch)) {
                     Icon(
                         Icons.AutoMirrored.Outlined.OpenInNew,
                         contentDescription = "打开",
@@ -652,7 +660,7 @@ private fun FieldRow(
                 }
             }
             if (onOpenHistory != null) {
-                IconButton(onClick = onOpenHistory, modifier = Modifier.size(30.dp)) {
+                IconButton(onClick = onOpenHistory, modifier = Modifier.size(RowIconTouch)) {
                     Icon(
                         Icons.Outlined.History,
                         contentDescription = "历史记录",
@@ -662,7 +670,7 @@ private fun FieldRow(
                 }
             }
             if (masked) {
-                IconButton(onClick = { revealed = !revealed }, modifier = Modifier.size(30.dp)) {
+                IconButton(onClick = { revealed = !revealed }, modifier = Modifier.size(RowIconTouch)) {
                     Icon(
                         if (revealed) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility,
                         contentDescription = if (revealed) "隐藏密码" else "显示密码",
@@ -675,7 +683,7 @@ private fun FieldRow(
                 if (fileBytes != null) {
                     IconButton(
                         onClick = { ExternalUi.begin(); exportFile.launch(field.fileName.ifBlank { "文件" }) },
-                        modifier = Modifier.size(30.dp)
+                        modifier = Modifier.size(RowIconTouch)
                     ) {
                         Icon(
                             Icons.Outlined.Download,

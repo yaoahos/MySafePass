@@ -285,7 +285,7 @@ fun SettingsScreen(viewModel: AppViewModel, state: AppUiState, activity: MainAct
 
             SectionCard(title = "显示与搜索") {
                 val labels = state.activeVault?.labels.orEmpty()
-                    .sortedWith(compareBy({ it.sortOrder }, { it.name }))
+                    .sortedWith(TitleOrder.labelComparator())
                 val defaultName = labels.firstOrNull { it.id == state.settings.defaultLabelId }?.name
                     ?: "全部条目"
                 Box {

@@ -124,11 +124,11 @@ fun visibleItems(state: AppUiState): List<VaultItem> {
         }
     }
     val comparator = when (state.sortMode) {
+        // 中文按拼音、英文按字母，数字按数值（"2" 在 "11" 之前），详见 TitleOrder。
+        // 比较器只建一次：里面带着 Collator，别放进 compare() 里反复创建。
         SortMode.TITLE -> {
-            // 中文按拼音、英文按字母且忽略大小写。
-            // Collator 不是线程安全对象，因此每次排序单独创建一个。
-            val collator = java.text.Collator.getInstance(java.util.Locale.CHINA)
-            java.util.Comparator<VaultItem> { a, b -> collator.compare(a.title, b.title) }
+            val order = TitleOrder.comparator()
+            java.util.Comparator<VaultItem> { a, b -> order.compare(a.title, b.title) }
         }
         SortMode.UPDATED -> java.util.Comparator<VaultItem> { a, b -> a.updatedAt.compareTo(b.updatedAt) }
         SortMode.CREATED -> java.util.Comparator<VaultItem> { a, b -> a.createdAt.compareTo(b.createdAt) }

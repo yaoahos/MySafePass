@@ -90,7 +90,7 @@ fun LabelManagerScreen(
 ) {
     val vault = state.activeVault
     val labels = vault?.labels.orEmpty()
-        .sortedWith(compareBy<Label> { it.sortOrder }.thenBy { it.name })
+        .sortedWith(TitleOrder.labelComparator())
     var create by remember { mutableStateOf(createOnOpen) }
     var editing by remember { mutableStateOf<Label?>(null) }
     var deleting by remember { mutableStateOf<Label?>(null) }
