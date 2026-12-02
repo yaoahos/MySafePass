@@ -8,9 +8,11 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -92,14 +94,40 @@ import java.util.Date
 import java.util.Locale
 
 /**
- * 行内小图标的触控区（dp）。
+ * 行内小图标的占位宽度（dp）。
  *
- * 图标本身只有 15–18dp，指头按下去的是这块触控区。Material 建议 48dp，
- * 但字段行一行最多四个图标（打开 / 历史 / 显隐 / 导出），按 48dp 排下来
- * 光按钮就要 192dp，手机上字段值只剩两个字的宽度。40dp 是折中：
- * 30dp 太窄、边缘经常点空，40dp 比它好按得多，又不至于把值挤扁。
+ * 只用来给图标留位置、让图标和字段值落在同一条水平线上，所以保持紧凑：
+ * 一行最多四个图标（打开 / 历史 / 显隐 / 导出），放大了会把整行撑高，
+ * 字段值也被挤窄。点击仍按这块区域判定，30dp 对这么小的图标够用。
  */
-private val RowIconTouch = 40.dp
+private val RowIconTouch = 30.dp
+
+/**
+ * 无涟漪图标按钮。
+ *
+ * 预览页的图标都紧贴字段值，Material 的圆形水波纹半径比图标大一圈，
+ * 点一下就在字段/标题上盖出一块灰影，看着像误触高亮。这里去掉 indication，
+ * 只保留点击；尺寸仍用 [defaultMinSize] 兜底 48dp，行内传了更小的 size 时以传入为准。
+ */
+@Composable
+private fun FlatIconButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit
+) {
+    Box(
+        modifier = modifier
+            .defaultMinSize(48.dp, 48.dp)
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                onClick = onClick
+            ),
+        contentAlignment = Alignment.Center
+    ) {
+        content()
+    }
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -166,13 +194,13 @@ fun ItemViewScreen(viewModel: AppViewModel, state: AppUiState, itemId: String) {
         topBar = {
             TopAppBar(
                 navigationIcon = {
-                    IconButton(onClick = { viewModel.goBack() }) {
+                    FlatIconButton(onClick = { viewModel.goBack() }) {
                         Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "返回")
                     }
                 },
                 title = {},
                 actions = {
-                    IconButton(onClick = { toggleFavorite() }) {
+                    FlatIconButton(onClick = { toggleFavorite() }) {
                         Icon(
                             if (item.favorite) Icons.Outlined.Star else Icons.Outlined.StarBorder,
                             contentDescription = if (item.favorite) "取消收藏" else "收藏",
@@ -180,11 +208,11 @@ fun ItemViewScreen(viewModel: AppViewModel, state: AppUiState, itemId: String) {
                             else MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
-                    IconButton(onClick = { showLabels = true }) {
+                    FlatIconButton(onClick = { showLabels = true }) {
                         Icon(Icons.Outlined.Sell, contentDescription = "标签")
                     }
                     Box {
-                        IconButton(onClick = { moreMenu = true }) {
+                        FlatIconButton(onClick = { moreMenu = true }) {
                             Icon(Icons.Outlined.MoreVert, contentDescription = "更多")
                         }
                         DropdownMenu(expanded = moreMenu, onDismissRequest = { moreMenu = false }) {
@@ -296,9 +324,9 @@ fun ItemViewScreen(viewModel: AppViewModel, state: AppUiState, itemId: String) {
                                     textAlign = TextAlign.Center,
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .padding(horizontal = RowIconTouch)
+                                        .padding(horizontal = 32.dp)
                                 )
-                                IconButton(
+                                FlatIconButton(
                                     onClick = { openUrl() },
                                     modifier = Modifier
                                         .align(Alignment.CenterEnd)
@@ -367,7 +395,7 @@ fun ItemViewScreen(viewModel: AppViewModel, state: AppUiState, itemId: String) {
                                         .weight(1f)
                                         .clickable { copyValue(password) }
                                 )
-                                IconButton(
+                                FlatIconButton(
                                     onClick = { showPassword = !showPassword },
                                     modifier = Modifier.size(RowIconTouch)
                                 ) {
@@ -650,7 +678,7 @@ private fun FieldRow(
                 modifier = Modifier.weight(1f)
             )
             if (isUrl && value.isNotBlank()) {
-                IconButton(onClick = { onOpenUrl(field.value) }, modifier = Modifier.size(RowIconTouch)) {
+                FlatIconButton(onClick = { onOpenUrl(field.value) }, modifier = Modifier.size(RowIconTouch)) {
                     Icon(
                         Icons.AutoMirrored.Outlined.OpenInNew,
                         contentDescription = "打开",
@@ -660,7 +688,7 @@ private fun FieldRow(
                 }
             }
             if (onOpenHistory != null) {
-                IconButton(onClick = onOpenHistory, modifier = Modifier.size(RowIconTouch)) {
+                FlatIconButton(onClick = onOpenHistory, modifier = Modifier.size(RowIconTouch)) {
                     Icon(
                         Icons.Outlined.History,
                         contentDescription = "历史记录",
@@ -670,7 +698,7 @@ private fun FieldRow(
                 }
             }
             if (masked) {
-                IconButton(onClick = { revealed = !revealed }, modifier = Modifier.size(RowIconTouch)) {
+                FlatIconButton(onClick = { revealed = !revealed }, modifier = Modifier.size(RowIconTouch)) {
                     Icon(
                         if (revealed) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility,
                         contentDescription = if (revealed) "隐藏密码" else "显示密码",
@@ -681,7 +709,7 @@ private fun FieldRow(
             }
             if (isFile) {
                 if (fileBytes != null) {
-                    IconButton(
+                    FlatIconButton(
                         onClick = { ExternalUi.begin(); exportFile.launch(field.fileName.ifBlank { "文件" }) },
                         modifier = Modifier.size(RowIconTouch)
                     ) {
@@ -867,7 +895,7 @@ private fun FieldHistoryDialog(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
-                        IconButton(
+                        FlatIconButton(
                             onClick = {
                                 revealedRows = if (rowShown) revealedRows - entry.changedAt
                                 else revealedRows + entry.changedAt
@@ -880,7 +908,7 @@ private fun FieldHistoryDialog(
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
-                        IconButton(onClick = { onCopy(entry.value) }) {
+                        FlatIconButton(onClick = { onCopy(entry.value) }) {
                             Icon(
                                 Icons.Outlined.ContentCopy,
                                 contentDescription = "复制这条",
@@ -888,7 +916,7 @@ private fun FieldHistoryDialog(
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
-                        IconButton(onClick = { onDelete(index) }) {
+                        FlatIconButton(onClick = { onDelete(index) }) {
                             Icon(
                                 Icons.Outlined.Delete,
                                 contentDescription = "删除这条",

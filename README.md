@@ -9,7 +9,7 @@ MySafePass 是一个离线优先的密码管理器。当前提供 Android 客户
 - 目标系统：Android 15（API 35）
 - 正式 APK：`MySafePass-1.0.0-release.apk`
 - APK 大小：3,978,091 字节
-- SHA-256：`FA3C921AE41D87DDD7703A2A6FFDF7CEF8FDBF0EC22225C0CCC5BC4164DCB365`
+- SHA-256：`0FBB5AF20563ABFF4CBC09EA8AA7DAEA55923512DD31619F041248C8EA757FCE`
 - 发布下载：[Releases](https://github.com/yaoahos/MySafePass/releases)
 
 > 本项目为独立实现，未使用任何第三方应用的源代码；界面与交互仅作设计参考。
