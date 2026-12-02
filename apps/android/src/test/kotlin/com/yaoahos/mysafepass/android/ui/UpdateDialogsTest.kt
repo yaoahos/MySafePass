@@ -36,4 +36,24 @@ class UpdateDialogsTest {
         assertEquals(longLine, notes[12])
         assertEquals(true, longLine.length > 80)
     }
+
+    /**
+     * 行首是变更动词的内容一律保留：以前按关键词过滤，
+     * 含「安装包」的修复条目会被当成发布信息丢掉，应用内看起来像日志没更新。
+     */
+    @Test
+    fun `conciseNotes 保留含安装包字样的修复条目`() {
+        val raw = """
+            **2026/12/02 · 1.0.1**
+            - 修复：检查更新时把安装包下载地址误判为无效，无法直接下载安装包
+            - 安装包大小：3,978,427 字节
+            - SHA-256：`35A4F8B2`
+            - 适用系统：Android 8.0 及以上
+        """.trimIndent()
+
+        assertEquals(
+            listOf("修复：检查更新时把安装包下载地址误判为无效，无法直接下载安装包"),
+            conciseNotes(raw)
+        )
+    }
 }

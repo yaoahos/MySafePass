@@ -202,7 +202,7 @@ internal fun conciseNotes(raw: String, limit: Int = Int.MAX_VALUE): List<String>
                 .trim()
         }
         .filter { it.isNotEmpty() }
-        .filterNot { line -> NOISE_PATTERNS.any { pattern -> line.contains(pattern) } }
+        .filterNot { line -> !isChangeLine(line) && NOISE_PATTERNS.any { pattern -> line.contains(pattern) } }
         .filterNot { line ->
             line.startsWith("#") ||
                 line.startsWith(">") ||
@@ -224,6 +224,15 @@ private val NOISE_PATTERNS = listOf(
     "versionCode", "versionName", "版本号", "系统要求", "适用系统", "适用版本",
     "安装说明", "安装包", "下载地址", "文件大小", "SHA", "MD5", "签名", "校验值", "更新于"
 )
+
+/**
+ * 变更条目的行首动词（更新日志约定）。这类行一律保留：
+ * 否则「修复：…安装包下载地址无效…」会因为含有「安装包」被当成发布信息丢掉，
+ * 应用内的更新日志看起来就像没更新。
+ */
+private val CHANGE_VERBS = listOf("新增", "优化", "变更", "修复", "改进", "调整")
+
+private fun isChangeLine(line: String): Boolean = CHANGE_VERBS.any { line.startsWith(it) }
 
 private val DATE_ONLY = Regex("""\d{4}[/-]\d{1,2}[/-]\d{1,2}""")
 private val HEADING_LINE = Regex("""^\d{4}[/-]\d{1,2}[/-]\d{1,2}\s*[·\-—]?\s*v?\d+(?:\.\d+)*$""")
