@@ -4,12 +4,12 @@ MySafePass 是一个离线优先的密码管理器。当前提供 Android 客户
 
 - 项目名：`MySafePass`
 - 包名：`com.yaoahos.mysafepass`
-- 正式版本：`1.0.0`（versionCode 1）
+- 正式版本：`1.0.1`（versionCode 2）
 - 最低系统：Android 8.0（API 26）
 - 目标系统：Android 15（API 35）
-- 正式 APK：`MySafePass-1.0.0-release.apk`
-- APK 大小：3,978,091 字节
-- SHA-256：`0FBB5AF20563ABFF4CBC09EA8AA7DAEA55923512DD31619F041248C8EA757FCE`
+- 正式 APK：`MySafePass-1.0.1-release.apk`
+- APK 大小：3,978,387 字节
+- SHA-256：`3AF9184F58BAD7F5F5D9AC5C2D487C52250FF581FCD311D029A66A52F7112D2B`
 - 发布下载：[Releases](https://github.com/yaoahos/MySafePass/releases)
 
 > 本项目为独立实现，未使用任何第三方应用的源代码；界面与交互仅作设计参考。
@@ -175,7 +175,7 @@ gradlew.bat :core:test :apps:android:assembleDebug
 产物：
 
 ```text
-apps/android/build/outputs/apk/debug/MySafePass-1.0.0-debug.apk
+apps/android/build/outputs/apk/debug/MySafePass-1.0.1-debug.apk
 ```
 
 ### 4. 正式构建
@@ -233,21 +233,21 @@ release 构建已启用代码压缩与资源收缩，并只保留真机 ABI：
 产物（文件名由 Gradle 按 `MySafePass-<版本>-<变体>.apk` 规则生成，无需再改名）：
 
 ```text
-apps/android/build/outputs/apk/release/MySafePass-1.0.0-release.apk
+apps/android/build/outputs/apk/release/MySafePass-1.0.1-release.apk
 ```
 
 ### 5. 校验 APK
 
 ```bat
-apksigner.bat verify --verbose MySafePass-1.0.0-release.apk
-aapt.exe dump badging MySafePass-1.0.0-release.apk
+apksigner.bat verify --verbose MySafePass-1.0.1-release.apk
+aapt.exe dump badging MySafePass-1.0.1-release.apk
 ```
 
 当前正式包的校验结果：
 
 - `package: com.yaoahos.mysafepass`
-- `versionCode: 1`
-- `versionName: 1.0.0`
+- `versionCode: 2`
+- `versionName: 1.0.1`
 - `application-label: MySafePass`
 - APK Signature Scheme v2：通过
 - 权限：`INTERNET`、`USE_BIOMETRIC`、`USE_FINGERPRINT`、`POST_NOTIFICATIONS`、`REQUEST_INSTALL_PACKAGES`、`CAMERA`（仅扫码录入动态验证码时使用，可拒绝并从相册选图）
@@ -364,15 +364,11 @@ Gradle 模块路径：
 ## 十、版本记录
 
 **2026/12/02 · 1.0.1**
-- 修复：条目详情页操作按钮未与字段值对齐
-- 修复：左边缘右滑返回偶需滑动两次
-- 修复：编辑条目时侧滑返回未提示保存
-- 修复：标题与标签改为自然序，11、12、13 不再排在 2、3 之前，中文按拼音排序
-- 修复：删除历史、字段、备注与附件前缺少确认
-- 修复：标签编辑改为独立页面，顶部标题与返回完整，删除确认不再退回标签管理
-- 优化：密码库列表页左边缘滑动仅触发返回，不与侧边栏手势冲突
-- 优化：从侧边栏进入页面时抽屉瞬间收起，不再与页面转场叠加
-- 变更：条目详情页按钮不再显示水波纹
+- 修复：条目详情页操作按钮与字段值对齐，点击不再显示水波纹
+- 修复：标题与标签改为自然序，11、12、13 不再排在 2、3 之前，中文按拼音
+- 修复：删除历史、字段、备注、附件与标签，以及放弃未保存修改前缺少确认
+- 修复：返回与侧栏手势互相抢占，偶需滑动两次，切页时抽屉不再与页面转场叠加
+- 优化：标签编辑改为独立页面，补齐顶部标题与返回，删除确认不再退回标签管理
 
 **2026/11/29 · 1.0.0**
 - 加密存储：主密码经 Argon2id（64 MiB / 3 轮 / 并行度 1）派生密钥，库内容先 gzip 压缩再用 AES-256-GCM 加密，完整文件头作为附加认证数据；主密码不离开设备

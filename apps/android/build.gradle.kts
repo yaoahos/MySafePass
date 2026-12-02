@@ -30,7 +30,7 @@ fun requiredSigningValue(key: String): String =
         ?: error("signing/keystore.properties 缺少 $key，无法签名正式包")
 
 // 版本号只在这里写一次，defaultConfig 与产物文件名共用。
-val appVersion = "1.0.0"
+val appVersion = "1.0.1"
 
 // 默认产物名取模块目录名（会得到 android-release.apk），改成与发布页一致的
 // MySafePass-<版本>-<变体>.apk。
@@ -46,7 +46,7 @@ android {
         applicationId = "com.yaoahos.mysafepass"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
+        versionCode = 2
         versionName = appVersion
         // 依赖库自带上百种语言的翻译，本应用只有中文与英文两套，其余语言在打包时剔除。
         resourceConfigurations += listOf("en", "zh")
