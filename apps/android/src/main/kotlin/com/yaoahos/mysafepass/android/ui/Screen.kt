@@ -11,7 +11,9 @@ sealed interface Screen {
     data class WebDav(val restore: Boolean = false) : Screen
     data object Backups : Screen
     data object VaultManager : Screen
-    data class LabelManager(val create: Boolean = false) : Screen
+    data object LabelManager : Screen
+    /** 标签编辑：labelId 为 null 表示新建。 */
+    data class LabelEdit(val labelId: String? = null) : Screen
     data object Trash : Screen
     data object Theme : Screen
     data object About : Screen

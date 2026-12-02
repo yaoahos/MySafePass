@@ -73,7 +73,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.yaoahos.mysafepass.core.model.Label
 
-private val labelPalette = listOf(
+internal val labelPalette = listOf(
     0xFF1E88E5.toInt(), 0xFF3949AB.toInt(), 0xFF5E35B1.toInt(), 0xFF8E24AA.toInt(),
     0xFFD81B60.toInt(), 0xFFE53935.toInt(), 0xFFF4511E.toInt(), 0xFFFB8C00.toInt(),
     0xFFFFB300.toInt(), 0xFFFDD835.toInt(), 0xFF7CB342.toInt(), 0xFF43A047.toInt(),
@@ -85,15 +85,11 @@ private val labelPalette = listOf(
 @Composable
 fun LabelManagerScreen(
     viewModel: AppViewModel,
-    state: AppUiState,
-    createOnOpen: Boolean = false
+    state: AppUiState
 ) {
     val vault = state.activeVault
     val labels = vault?.labels.orEmpty()
         .sortedWith(TitleOrder.labelComparator())
-    var create by remember { mutableStateOf(createOnOpen) }
-    var editing by remember { mutableStateOf<Label?>(null) }
-    var deleting by remember { mutableStateOf<Label?>(null) }
     var help by remember { mutableStateOf(false) }
     var selectionMode by remember { mutableStateOf(false) }
     var selectedIds by remember { mutableStateOf(setOf<String>()) }
@@ -160,7 +156,7 @@ fun LabelManagerScreen(
         floatingActionButton = {
             if (!selectionMode) {
                 FloatingActionButton(
-                    onClick = { create = true },
+                    onClick = { viewModel.navigate(Screen.LabelEdit(null)) },
                     containerColor = MaterialTheme.colorScheme.primary,
                     contentColor = MaterialTheme.colorScheme.onPrimary,
                     shape = CircleShape
@@ -203,7 +199,7 @@ fun LabelManagerScreen(
                                         }
                                         if (selectedIds.isEmpty()) selectionMode = false
                                     } else {
-                                        editing = label
+                                        viewModel.navigate(Screen.LabelEdit(label.id))
                                     }
                                 },
                                 onLongClick = {
@@ -258,46 +254,6 @@ fun LabelManagerScreen(
             text = { Text("标签用于给条目分组。一个条目可以同时属于多个标签；点击标签可改名、换颜色或删除。") },
             confirmButton = {
                 TextButton(onClick = { help = false }) { Text("知道了") }
-            }
-        )
-    }
-
-    if (create) {
-        LabelEditDialog(
-            initial = null,
-            onDismiss = { create = false },
-            onConfirm = { name, color, sortOrder ->
-                create = false
-                viewModel.addLabel(name, color, sortOrder)
-            }
-        )
-    }
-    editing?.let { label ->
-        LabelEditDialog(
-            initial = label,
-            onDismiss = { editing = null },
-            onConfirm = { name, color, sortOrder ->
-                editing = null
-                viewModel.updateLabel(
-                    label.copy(name = name, color = color, sortOrder = sortOrder)
-                )
-            },
-            onDelete = {
-                editing = null
-                deleting = label
-            }
-        )
-    }
-    deleting?.let { label ->
-        ConfirmDialog(
-            title = "删除标签",
-            text = "删除“${label.name}”后，条目上的这个标签也会被移除。",
-            confirmText = "删除",
-            destructive = true,
-            onDismiss = { deleting = null },
-            onConfirm = {
-                deleting = null
-                viewModel.deleteLabel(label.id)
             }
         )
     }
@@ -499,7 +455,7 @@ internal fun LabelEditDialog(
 }
 
 @Composable
-private fun LabelColorPickerDialog(
+internal fun LabelColorPickerDialog(
     selected: Int,
     onSelect: (Int) -> Unit,
     onDismiss: () -> Unit

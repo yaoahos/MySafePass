@@ -124,6 +124,11 @@ fun MainTabShell(
         // 覆盖层页面（详情/编辑/设置…）把整块横向手势让给根节点的边缘返回——
         // 两种手势因此各自独占一段区域，不再重叠。
         gesturesEnabled = state.screen == Screen.Vault || state.screen == Screen.Tools,
+        // 侧栏项点击一律 snapTo：抽屉瞬间合上，不播滑出动画。
+        // 以前用 close()，它的收合动画和覆盖层页面的滑入并行——画面里先看到抽屉
+        // 退回、露出首页，再由新页面压上来，两段位移叠在一起，观感像「先关侧栏再进页面」，
+        // 又慢又乱。瞬间合上后只剩页面滑入一段动画。
+        // 返回键与右上角关闭仍走 close()，那是用户主动收抽屉，需要动画。
         drawerContent = {
             SafeSidebar(
                 vaultName = state.activeMeta?.name ?: "我的密码库",
@@ -133,35 +138,35 @@ fun MainTabShell(
                 trashSelected = false,
                 onClose = { scope.launch { drawerState.close() } },
                 onAllItems = {
-                    scope.launch { drawerState.close() }
+                    scope.launch { drawerState.snapTo(DrawerValue.Closed) }
                     viewModel.setOnlyFavorites(false)
                     viewModel.setFilterLabel(null)
                     viewModel.navigate(Screen.Vault)
                 },
                 onFavorites = {
-                    scope.launch { drawerState.close() }
+                    scope.launch { drawerState.snapTo(DrawerValue.Closed) }
                     viewModel.setOnlyFavorites(true)
                     viewModel.setFilterLabel(null)
                     viewModel.navigate(Screen.Vault)
                 },
                 onTrash = {
-                    scope.launch { drawerState.close() }
+                    scope.launch { drawerState.snapTo(DrawerValue.Closed) }
                     viewModel.navigate(Screen.Trash)
                 },
                 onLabels = {
-                    scope.launch { drawerState.close() }
-                    viewModel.navigate(Screen.LabelManager())
+                    scope.launch { drawerState.snapTo(DrawerValue.Closed) }
+                    viewModel.navigate(Screen.LabelManager)
                 },
                 onSettings = {
-                    scope.launch { drawerState.close() }
+                    scope.launch { drawerState.snapTo(DrawerValue.Closed) }
                     viewModel.navigate(Screen.Settings)
                 },
                 onLock = {
-                    scope.launch { drawerState.close() }
+                    scope.launch { drawerState.snapTo(DrawerValue.Closed) }
                     viewModel.lock()
                 },
                 onAppNameClick = {
-                    scope.launch { drawerState.close() }
+                    scope.launch { drawerState.snapTo(DrawerValue.Closed) }
                     viewModel.checkForUpdates()
                 }
             )

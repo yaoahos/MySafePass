@@ -168,7 +168,8 @@ fun AppRoot(viewModel: AppViewModel, activity: MainActivity) {
             val canEdgeBack = state.screen != Screen.Vault &&
                 state.screen != Screen.Tools &&
                 state.screen != Screen.Unlock &&
-                state.screen !is Screen.EditItem
+                state.screen !is Screen.EditItem &&
+                state.screen !is Screen.LabelEdit
             val canEdgeBackState = rememberUpdatedState(canEdgeBack)
             CompositionLocalProvider(LocalWideLayout provides wide) {
                 Box(
@@ -293,7 +294,8 @@ fun AppRoot(viewModel: AppViewModel, activity: MainActivity) {
                                                                 is Screen.WebDav -> WebDavScreen(viewModel, state, screen.restore)
                                                                 Screen.Backups -> BackupsScreen(viewModel, state)
                                                                 Screen.VaultManager -> VaultManagerScreen(viewModel, state)
-                                                                is Screen.LabelManager -> LabelManagerScreen(viewModel, state, screen.create)
+                                                                Screen.LabelManager -> LabelManagerScreen(viewModel, state)
+                                                                is Screen.LabelEdit -> LabelEditScreen(viewModel, state, screen.labelId)
                                                                 Screen.Trash -> TrashScreen(viewModel, state)
                                                                 Screen.Theme -> ThemeScreen(viewModel, state)
                                                                 Screen.About -> AboutScreen(viewModel, state)
