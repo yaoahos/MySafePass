@@ -1,7 +1,6 @@
 package com.yaoahos.mysafepass.android.ui
 
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class TitleOrderTest {
@@ -27,10 +26,30 @@ class TitleOrderTest {
 
     @Test
     fun `中文按拼音排序`() {
-        // 拼音：li < wang < zhang
-        assertEquals(listOf("李", "王", "张"), sorted("张", "李", "王"))
-        // 混排时英文按字母、中文按拼音，字母整体在前（A 的拼音位次也最靠前）
-        assertTrue(sorted("张", "apple").first() == "apple")
+        // 拼音：li < wang < zhang < zhi
+        assertEquals(listOf("李", "王", "张", "支付宝"), sorted("张", "支付宝", "李", "王"))
+    }
+
+    @Test
+    fun `汉字整体排在英文之前`() {
+        // 跨语种顺序由 TitleOrder 自己决定，不依赖 ICU / JDK 的 reorder 差异。
+        assertEquals(listOf("张", "apple", "Zebra"), sorted("apple", "Zebra", "张"))
+    }
+
+    @Test
+    fun `符号与数字排在汉字之前`() {
+        assertEquals(
+            listOf("#标签", "2024 账单", "微信", "支付宝"),
+            sorted("支付宝", "2024 账单", "#标签", "微信")
+        )
+    }
+
+    @Test
+    fun `完整优先级 符号 数字 汉字 英文 其它文字`() {
+        assertEquals(
+            listOf("#tag", "2024", "阿", "Zebra", "Привет"),
+            sorted("Zebra", "阿", "2024", "#tag", "Привет")
+        )
     }
 
     @Test
@@ -49,9 +68,8 @@ class TitleOrderTest {
     }
 
     @Test
-    fun `数字排在文字前`() {
-        val list = sorted("支付宝", "2024 账单", "微信")
-        assertEquals("2024 账单", list.first())
+    fun `全角数字按数值排序`() {
+        assertEquals(listOf("1", "２", "３", "１１"), sorted("１１", "２", "３", "1"))
     }
 
     @Test

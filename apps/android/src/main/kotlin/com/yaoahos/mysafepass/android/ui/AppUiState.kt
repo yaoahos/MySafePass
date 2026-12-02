@@ -124,7 +124,7 @@ fun visibleItems(state: AppUiState): List<VaultItem> {
         }
     }
     val comparator = when (state.sortMode) {
-        // 中文按拼音、英文按字母，数字按数值（"2" 在 "11" 之前），详见 TitleOrder。
+        // 符号 < 数字 < 汉字（拼音）< 英文（字母），数字按数值比较（"2" 在 "11" 之前），详见 TitleOrder。
         // 比较器只建一次：里面带着 Collator，别放进 compare() 里反复创建。
         SortMode.TITLE -> {
             val order = TitleOrder.comparator()
