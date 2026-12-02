@@ -28,11 +28,24 @@ object PageMotion {
 
     val Easing = FastOutSlowInEasing
 
-    /** 左边缘滑动返回的可起手宽度（dp）。 */
-    const val EDGE_DP = 20
+    /**
+     * 左边缘滑动返回的可起手宽度（dp）。
+     *
+     * 20dp 是系统手势区的一半左右，手指稍微往里放一点就落到区外，
+     * 用户得重新贴边再划一次——这是「侧滑要划两次」的另一个来源，所以放宽到 28dp。
+     */
+    const val EDGE_DP = 28
 
     /** 松手提交阈值：位移超过 30% 页宽才真正返回。 */
     const val COMMIT_RATIO = 0.30f
+
+    /**
+     * 快划判定：短距离但速度够快（dp/秒）也算返回。
+     *
+     * 只看位移会让「快速一甩」失效——甩出去往往不到 30% 页宽，用户得再划一次。
+     * 400dp/s 与系统手势的量级相当，慢拖不会误触发。
+     */
+    const val FLING_DP_PER_SECOND = 400f
 }
 
 /**

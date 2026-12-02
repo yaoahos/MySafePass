@@ -620,13 +620,26 @@ private fun FieldRow(
             .clickable { if (!isFile) onCopy() }
             .padding(top = 8.dp, bottom = 7.dp)
     ) {
+        // 字段名单独一行、不带任何操作图标：图标属于「值」，要和值在同一条水平线上，
+        // 放在名字那一行会让人以为是在操作名字（预览时右上一排小按钮贴着字段名，很别扭）。
+        Text(
+            field.label,
+            fontSize = 11.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                field.label,
-                fontSize = 11.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                display,
+                fontSize = 15.sp,
+                fontWeight = FontWeight.Medium,
+                letterSpacing = if (masked && !revealed) 2.sp else 0.sp,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                color = if (value.isBlank() && !isFile) MaterialTheme.colorScheme.onSurfaceVariant
+                else MaterialTheme.colorScheme.onSurface,
+                // 给右侧图标让位：值再长也只占图标左边的那一段，不会被压到换行之外。
+                modifier = Modifier.weight(1f)
             )
-            Spacer(Modifier.weight(1f))
             if (isUrl && value.isNotBlank()) {
                 // 行内图标统一 30dp：默认 48dp 触控区会把这一行撑高，和其它行的图标也不齐。
                 IconButton(onClick = { onOpenUrl(field.value) }, modifier = Modifier.size(30.dp)) {
@@ -674,16 +687,6 @@ private fun FieldRow(
                 }
             }
         }
-        Text(
-            display,
-            fontSize = 15.sp,
-            fontWeight = FontWeight.Medium,
-            letterSpacing = if (masked && !revealed) 2.sp else 0.sp,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-            color = if (value.isBlank() && !isFile) MaterialTheme.colorScheme.onSurfaceVariant
-            else MaterialTheme.colorScheme.onSurface
-        )
         if (isTotp && totpCode != null) {
             Row(
                 modifier = Modifier.padding(top = 4.dp),

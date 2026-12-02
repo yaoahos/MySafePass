@@ -65,6 +65,7 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.runtime.rememberUpdatedState
@@ -162,9 +163,12 @@ fun AppRoot(viewModel: AppViewModel, activity: MainActivity) {
             // 用 detectHorizontalDragGestures 的 onDragStart（越过 touch slop 之后才回调），
             // 拿到的 x 已经往右偏了一个 slop，20dp 的边条实际只剩几个 dp 可用，
             // 于是「第一次滑没反应、再来一次才回去」。
+            // 编辑页要让开：它自己注册了 BackHandler 走「确认放弃修改」，
+            // 根节点这套手势直接调 goBack() 会绕过确认，改动凭空消失。
             val canEdgeBack = state.screen != Screen.Vault &&
                 state.screen != Screen.Tools &&
-                state.screen != Screen.Unlock
+                state.screen != Screen.Unlock &&
+                state.screen !is Screen.EditItem
             val canEdgeBackState = rememberUpdatedState(canEdgeBack)
             CompositionLocalProvider(LocalWideLayout provides wide) {
                 Box(
@@ -182,20 +186,27 @@ fun AppRoot(viewModel: AppViewModel, activity: MainActivity) {
                         .pointerInput(Unit) {
                             val edgePx = PageMotion.EDGE_DP.dp.toPx()
                             val commitPx = size.width * PageMotion.COMMIT_RATIO
+                            val flingPx = PageMotion.FLING_DP_PER_SECOND.dp.toPx() // 每秒位移阈值
                             awaitEachGesture {
                                 val down = awaitFirstDown(requireUnconsumed = false)
                                 if (!canEdgeBackState.value || down.position.x > edgePx) {
                                     return@awaitEachGesture
                                 }
                                 val slop = viewConfiguration.touchSlop
+                                val tracker = VelocityTracker()
+                                tracker.addPosition(down.uptimeMillis, down.position)
                                 var dragged = 0f
                                 var claimed = false
                                 while (true) {
                                     val event = awaitPointerEvent()
                                     val change = event.changes
                                         .firstOrNull { it.id == down.id } ?: break
-                                    if (!change.pressed) break
+                                    // 先记位移再看抬手：抬手那一帧本身也带着最终坐标，
+                                    // 以前先 break 再更新，快划的最后一小段位移被丢掉，
+                                    // 结果「短促一划」经常判不到阈值，得再划一次才回去。
                                     dragged = change.position.x - down.position.x
+                                    tracker.addPosition(change.uptimeMillis, change.position)
+                                    if (!change.pressed) break
                                     val dy = change.position.y - down.position.y
                                     // 横向位移明显大于纵向才算「右滑」，纵向滑动交给列表滚动。
                                     if (!claimed && dragged > slop && dragged > kotlin.math.abs(dy)) {
@@ -203,7 +214,13 @@ fun AppRoot(viewModel: AppViewModel, activity: MainActivity) {
                                     }
                                     if (claimed) change.consume()
                                 }
-                                if (claimed && dragged >= commitPx) viewModel.goBack()
+                                if (!claimed) return@awaitEachGesture
+                                // 两条提交条件任一满足即可：
+                                //   1. 拖过 30% 页宽（慢拖）；
+                                //   2. 划过一小段但甩得够快（快划），与系统返回手势的手感一致。
+                                val vx = tracker.calculateVelocity().x
+                                val flung = dragged > edgePx && vx >= flingPx
+                                if (dragged >= commitPx || flung) viewModel.goBack()
                             }
                         }
                 ) {
