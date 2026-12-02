@@ -162,6 +162,8 @@ fun ItemEditScreen(
     var showGenerator by remember { mutableStateOf(false) }
     var generatorTarget by remember { mutableStateOf(-1) }
     var showDelete by remember { mutableStateOf(false) }
+    // 删字段 / 删备注：保存后才落盘，但点下去内容就从表单里消失，仍先确认一次。
+    var pendingRemoval by remember { mutableStateOf<PendingFieldRemoval?>(null) }
     var showLabel by remember { mutableStateOf(false) }
     var showNotesMeta by remember { mutableStateOf(false) }
     var titleError by remember { mutableStateOf(false) }
@@ -330,12 +332,17 @@ fun ItemEditScreen(
                             },
                             onEdit = { showNotesMeta = true },
                             onDelete = {
-                                item = item.copy(
-                                    notes = "",
-                                    notesLabel = "备注",
-                                    notesType = FieldType.MULTILINE,
-                                    notesPosition = -1
-                                )
+                                pendingRemoval = PendingFieldRemoval(
+                                    title = "删除备注",
+                                    text = "备注内容会被清空，保存后生效。"
+                                ) {
+                                    item = item.copy(
+                                        notes = "",
+                                        notesLabel = "备注",
+                                        notesType = FieldType.MULTILINE,
+                                        notesPosition = -1
+                                    )
+                                }
                             }
                         )
                     }
@@ -375,14 +382,23 @@ fun ItemEditScreen(
                             )
                         },
                         onDelete = {
-                            item = item.copy(
-                                fields = item.fields.toMutableList().also { it.removeAt(index) },
-                                notesPosition = if (item.notesPosition > index) {
-                                    item.notesPosition - 1
-                                } else {
-                                    item.notesPosition
+                            val target = item.fields[index]
+                            pendingRemoval = PendingFieldRemoval(
+                                title = "删除字段",
+                                text = "将移除字段「${target.label.ifBlank { "未命名" }}」，保存后生效。"
+                            ) {
+                                val at = item.fields.indexOfFirst { it.id == target.id }
+                                if (at >= 0) {
+                                    item = item.copy(
+                                        fields = item.fields.toMutableList().also { it.removeAt(at) },
+                                        notesPosition = if (item.notesPosition > at) {
+                                            item.notesPosition - 1
+                                        } else {
+                                            item.notesPosition
+                                        }
+                                    )
                                 }
-                            )
+                            }
                         },
                         onGenerate = {
                             generatorTarget = index
@@ -620,7 +636,28 @@ fun ItemEditScreen(
         )
     }
 
+    pendingRemoval?.let { pending ->
+        ConfirmDialog(
+            title = pending.title,
+            text = pending.text,
+            confirmText = "删除",
+            destructive = true,
+            onDismiss = { pendingRemoval = null },
+            onConfirm = {
+                pendingRemoval = null
+                pending.action()
+            }
+        )
+    }
+
 }
+
+/** 编辑页里等待确认的删除动作：标题、说明与真正执行的改动。 */
+private class PendingFieldRemoval(
+    val title: String,
+    val text: String,
+    val action: () -> Unit
+)
 
 @Composable
 private fun NotesEditorBox(
@@ -983,6 +1020,8 @@ private fun FileFieldBox(
     modifier: Modifier = Modifier
 ) {
     val bytes = remember(field.value) { field.fileBytes() }
+    // 清除文件同样要先确认：附件内容一旦清掉，得重新选文件才能找回。
+    var confirmClear by remember(field.id) { mutableStateOf(false) }
     Box(modifier = modifier) {
         Row(
             modifier = Modifier
@@ -1017,7 +1056,7 @@ private fun FileFieldBox(
                 )
             }
             if (bytes != null) {
-                IconButton(onClick = onClear) {
+                IconButton(onClick = { confirmClear = true }) {
                     Icon(
                         Icons.Outlined.Close,
                         contentDescription = "清除文件",
@@ -1026,6 +1065,19 @@ private fun FileFieldBox(
                     )
                 }
             }
+        }
+        if (confirmClear) {
+            ConfirmDialog(
+                title = "清除文件",
+                text = "将移除此字段上的附件，保存后生效。",
+                confirmText = "清除",
+                destructive = true,
+                onDismiss = { confirmClear = false },
+                onConfirm = {
+                    confirmClear = false
+                    onClear()
+                }
+            )
         }
         if (label.isNotBlank()) {
             // 压在上边框上：偏移半个行高，背景用页面底色「咬」出缺口，

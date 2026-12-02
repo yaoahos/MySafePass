@@ -858,84 +858,108 @@ private fun FieldHistoryDialog(
 ) {
     // 每条自己控制显示/隐藏，互不影响。
     var revealedRows by remember(field.id) { mutableStateOf(setOf<Long>()) }
+    // 删除是即时落盘、不可撤销的，先在同一个弹窗内确认再执行。
+    var pendingDelete by remember(field.id) { mutableStateOf<Int?>(null) }
+    val deleting = pendingDelete?.takeIf { it in field.history.indices }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = {
             Column {
-                Text("历史记录")
+                Text(if (deleting != null) "删除这条历史记录？" else "历史记录")
                 Text(
-                    "${field.label} · ${field.history.size} 条",
+                    if (deleting != null) "${field.label} · 删除后无法恢复"
+                    else "${field.label} · ${field.history.size} 条",
                     fontSize = 12.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         },
         text = {
-            Column(
-                modifier = Modifier
-                    .heightIn(max = 360.dp)
-                    .verticalScroll(rememberScrollState())
-            ) {
-                field.history.forEachIndexed { index, entry ->
-                    val rowShown = entry.changedAt in revealedRows
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                if (rowShown) entry.value
-                                else "•".repeat(entry.value.length.coerceIn(8, 16)),
-                                fontSize = 14.sp,
-                                fontWeight = FontWeight.Medium
-                            )
-                            Text(
-                                detailDate(entry.changedAt),
-                                fontSize = 11.sp,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                        FlatIconButton(
-                            onClick = {
-                                revealedRows = if (rowShown) revealedRows - entry.changedAt
-                                else revealedRows + entry.changedAt
-                            },
+            if (deleting != null) {
+                Text(
+                    "这条历史值会从当前字段中移除，且无法找回。确定删除？",
+                    fontSize = 14.sp
+                )
+            } else {
+                Column(
+                    modifier = Modifier
+                        .heightIn(max = 360.dp)
+                        .verticalScroll(rememberScrollState())
+                ) {
+                    field.history.forEachIndexed { index, entry ->
+                        val rowShown = entry.changedAt in revealedRows
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp),
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Icon(
-                                if (rowShown) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility,
-                                contentDescription = if (rowShown) "隐藏这条" else "显示这条",
-                                modifier = Modifier.size(16.dp),
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    if (rowShown) entry.value
+                                    else "•".repeat(entry.value.length.coerceIn(8, 16)),
+                                    fontSize = 14.sp,
+                                    fontWeight = FontWeight.Medium
+                                )
+                                Text(
+                                    detailDate(entry.changedAt),
+                                    fontSize = 11.sp,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            FlatIconButton(
+                                onClick = {
+                                    revealedRows = if (rowShown) revealedRows - entry.changedAt
+                                    else revealedRows + entry.changedAt
+                                },
+                            ) {
+                                Icon(
+                                    if (rowShown) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility,
+                                    contentDescription = if (rowShown) "隐藏这条" else "显示这条",
+                                    modifier = Modifier.size(16.dp),
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            FlatIconButton(onClick = { onCopy(entry.value) }) {
+                                Icon(
+                                    Icons.Outlined.ContentCopy,
+                                    contentDescription = "复制这条",
+                                    modifier = Modifier.size(16.dp),
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            FlatIconButton(onClick = { pendingDelete = index }) {
+                                Icon(
+                                    Icons.Outlined.Delete,
+                                    contentDescription = "删除这条",
+                                    modifier = Modifier.size(16.dp),
+                                    tint = MaterialTheme.colorScheme.error
+                                )
+                            }
+                        }
+                        if (index < field.history.lastIndex) {
+                            HorizontalDivider(
+                                thickness = 1.dp,
+                                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
                             )
                         }
-                        FlatIconButton(onClick = { onCopy(entry.value) }) {
-                            Icon(
-                                Icons.Outlined.ContentCopy,
-                                contentDescription = "复制这条",
-                                modifier = Modifier.size(16.dp),
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                        FlatIconButton(onClick = { onDelete(index) }) {
-                            Icon(
-                                Icons.Outlined.Delete,
-                                contentDescription = "删除这条",
-                                modifier = Modifier.size(16.dp),
-                                tint = MaterialTheme.colorScheme.error
-                            )
-                        }
-                    }
-                    if (index < field.history.lastIndex) {
-                        HorizontalDivider(
-                            thickness = 1.dp,
-                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
-                        )
                     }
                 }
             }
         },
         confirmButton = {
-            TextButton(onClick = onDismiss) { Text("关闭") }
-        }
+            val index = deleting
+            if (index != null) {
+                TextButton(onClick = {
+                    pendingDelete = null
+                    onDelete(index)
+                }) {
+                    Text("删除", color = MaterialTheme.colorScheme.error)
+                }
+            } else {
+                TextButton(onClick = onDismiss) { Text("关闭") }
+            }
+        },
+        dismissButton = if (deleting != null) {
+            { TextButton(onClick = { pendingDelete = null }) { Text("取消") } }
+        } else null
     )
 }
