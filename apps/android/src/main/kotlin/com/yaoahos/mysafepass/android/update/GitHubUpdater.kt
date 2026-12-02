@@ -82,12 +82,19 @@ object GitHubUpdater {
     /** Release JSON 上限，防止代理/错误页返回无限流。 */
     private const val MAX_JSON_BYTES = 4L * 1024 * 1024
 
-    /** 只允许从 GitHub 的域名取安装包。 */
+    /**
+     * 只允许从 GitHub 的域名取安装包。
+     *
+     * `release-assets.githubusercontent.com` 是现役的资产分发域名：`github.com/.../releases/download/...`
+     * 会 302 到这里。少了它，重定向第一跳就会被判成「地址无效」。
+     * `objects.` / `github-releases.` 是旧域名，保留兼容老版本的跳转。
+     */
     private val ALLOWED_HOSTS = listOf(
         "github.com",
         "api.github.com",
         "objects.githubusercontent.com",
-        "github-releases.githubusercontent.com"
+        "github-releases.githubusercontent.com",
+        "release-assets.githubusercontent.com"
     )
 
     private val json = Json {
@@ -301,15 +308,18 @@ object GitHubUpdater {
         }
     }
 
-    private fun requireDownloadUrl(url: String) {
-        if (!url.startsWith("https://")) throw UpdateDownloadException("安装包地址无效")
+    /** 只有 https 且落在 [ALLOWED_HOSTS] 的地址才放行；下载的每一跳都要过这一关。 */
+    internal fun isAllowedDownloadUrl(url: String): Boolean {
+        if (!url.startsWith("https://")) return false
         val host = url.removePrefix("https://")
             .substringBefore('/')
             .substringBefore('?')
             .substringBefore('#')
-        if (ALLOWED_HOSTS.none { host.equals(it, ignoreCase = true) }) {
-            throw UpdateDownloadException("安装包地址无效")
-        }
+        return ALLOWED_HOSTS.any { host.equals(it, ignoreCase = true) }
+    }
+
+    private fun requireDownloadUrl(url: String) {
+        if (!isAllowedDownloadUrl(url)) throw UpdateDownloadException("安装包地址无效")
     }
 
     private fun sha256FromDigest(digest: String): String? {
