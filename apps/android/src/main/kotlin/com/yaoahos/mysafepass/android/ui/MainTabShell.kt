@@ -36,8 +36,13 @@ import androidx.compose.ui.unit.dp
 import com.yaoahos.mysafepass.android.R
 import kotlinx.coroutines.launch
 
-/** 抽屉手势让开的左边缘宽度（dp）：这一条留给系统「边缘返回」。 */
-private val DrawerEdgeInset = 24.dp
+/**
+ * 抽屉手势让开的左边缘宽度（dp）：这一条留给系统「边缘返回」。
+ *
+ * 取 20dp 是有意的——系统手势导航的返回热区就是两侧约 20dp，
+ * 让位带与之重合，平时用户在这一条里划本来就是返回，不会觉得白占。
+ */
+private val DrawerEdgeInset = 20.dp
 
 /**
  * 底栏左右顺序：密码库在左、工具在右，用来决定切换时的滑动方向。
@@ -268,7 +273,9 @@ fun MainTabShell(
 
             // 左边缘让位带：系统「边缘返回」与抽屉手势都从这一条起手，会互相抢——
             // 想返回，抽屉先跟着拉动一截；想开抽屉，又常被判成返回。
-            // 这里只吞横向拖动：抽屉只能从 24dp 之外开始拉，边缘留给返回。
+            // 这里放一条透明带把横向拖动吃掉：抽屉只能从这一条之外开始拉，从边缘划就是返回。
+            // 代价：这一条里的点击和纵向滚动也到不了下面的列表（Compose 同层兄弟不共享触摸），
+            // 20dp 压在卡片左内边距上，正常点按不受影响。
             if (drawerState.isClosed) {
                 Box(
                     modifier = Modifier
