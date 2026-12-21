@@ -15,7 +15,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Menu
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -47,7 +46,7 @@ fun SafeCompactTopBar(
                 .height(48.dp)
                 .padding(horizontal = 4.dp)
         ) {
-            IconButton(
+            RipplelessIconButton(
                 onClick = onMenu,
                 modifier = Modifier
                     .size(40.dp)
@@ -70,7 +69,7 @@ fun SafeCompactTopBar(
                     modifier = Modifier.align(Alignment.CenterEnd),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    IconButton(onClick = onLock, modifier = Modifier.size(40.dp)) {
+                    RipplelessIconButton(onClick = onLock, modifier = Modifier.size(40.dp)) {
                         Icon(
                             Icons.Outlined.Lock,
                             contentDescription = "锁定密码库",

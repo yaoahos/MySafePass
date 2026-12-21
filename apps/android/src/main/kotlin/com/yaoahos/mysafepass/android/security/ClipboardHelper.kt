@@ -6,30 +6,18 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.os.Build
 import android.os.PersistableBundle
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 
+/**
+ * 复制敏感内容到系统剪贴板。
+ *
+ * 不做定时清理：Android 10 起后台读取剪贴板会被系统拦截，不同 ROM 的后台限制也不一致，
+ * 自动清空无法可靠生效，因此只负责复制，清空交给用户在输入法/系统剪贴板面板里手动处理。
+ */
 object ClipboardHelper {
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
-
-    fun copySensitive(context: Context, text: String, clearAfterMs: Long = 30_000) {
+    fun copySensitive(context: Context, text: String) {
         if (text.isBlank()) return
         val manager = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager ?: return
         manager.setPrimaryClip(ClipData.newPlainText("密码", text).markSensitive())
-        scope.launch {
-            delay(clearAfterMs)
-            val current = manager.primaryClip?.getItemAt(0)?.text?.toString()
-            if (current == text) {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                    manager.clearPrimaryClip()
-                } else {
-                    manager.setPrimaryClip(ClipData.newPlainText("", "").markSensitive())
-                }
-            }
-        }
     }
 
     /**

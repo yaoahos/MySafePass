@@ -36,7 +36,7 @@ import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Archive
 import androidx.compose.material.icons.outlined.AttachFile
 import androidx.compose.material.icons.outlined.ChatBubbleOutline
-import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.CreditCard
@@ -157,7 +157,6 @@ fun ItemEditScreen(
     // 系统返回键 / 手势返回也走同一条确认路径（AppRoot 的 BackHandler 会被这里覆盖）。
     BackHandler { requestClose() }
 
-    var moreMenu by remember { mutableStateOf(false) }
     var showAddField by remember { mutableStateOf(false) }
     var showGenerator by remember { mutableStateOf(false) }
     var generatorTarget by remember { mutableStateOf(-1) }
@@ -207,30 +206,29 @@ fun ItemEditScreen(
         topBar = {
             TopAppBar(
                 navigationIcon = {
-                    IconButton(onClick = requestClose) {
+                    RipplelessIconButton(onClick = requestClose) {
                         Icon(Icons.Outlined.Close, contentDescription = "关闭")
                     }
                 },
                 title = { Text("密码", fontWeight = FontWeight.Bold) },
                 actions = {
-                    TextButton(onClick = saveAndClose) {
-                        Text("保存", fontWeight = FontWeight.Bold)
+                    // 顶栏保存按钮：对钩图标（参照 MyFileBox），不再用文字「保存」。
+                    RipplelessIconButton(onClick = saveAndClose) {
+                        Icon(
+                            Icons.Rounded.Check,
+                            contentDescription = "保存",
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(24.dp)
+                        )
                     }
+                    // 更多菜单（只有「移入回收站」一项）直接换成删除按钮。
                     if (existing != null) {
-                        Box {
-                            IconButton(onClick = { moreMenu = true }) {
-                                Icon(Icons.Outlined.MoreVert, contentDescription = "更多")
-                            }
-                            DropdownMenu(expanded = moreMenu, onDismissRequest = { moreMenu = false }) {
-                                DropdownMenuItem(
-                                    text = { Text("移入回收站") },
-                                    leadingIcon = { Icon(Icons.Outlined.Delete, contentDescription = null) },
-                                    onClick = {
-                                        moreMenu = false
-                                        showDelete = true
-                                    }
-                                )
-                            }
+                        RipplelessIconButton(onClick = { showDelete = true }) {
+                            Icon(
+                                Icons.Outlined.Delete,
+                                contentDescription = "移入回收站",
+                                tint = MaterialTheme.colorScheme.error
+                            )
                         }
                     }
                 },
@@ -290,14 +288,16 @@ fun ItemEditScreen(
                             .size(24.dp)
                             .align(Alignment.BottomEnd)
                             .clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.surfaceVariant)
+                            // 原先底色用 surfaceVariant + 白色图标，浅色主题下几乎看不见；
+                            // 改成主题色实底 + onPrimary，任何配色下都清晰。
+                            .background(MaterialTheme.colorScheme.primary)
                             .clickable { ExternalUi.begin(); iconPicker.launch("image/*") },
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             Icons.Outlined.Edit,
                             contentDescription = "更换图标",
-                            tint = Color.White,
+                            tint = MaterialTheme.colorScheme.onPrimary,
                             modifier = Modifier.size(13.dp)
                         )
                     }
@@ -452,14 +452,15 @@ fun ItemEditScreen(
                 // 与「添加字段」用同一个组件：图标左边缘与卡片内容左边缘对齐，
                 // 不再为了迁就 chip 圆点而额外缩进 8dp。
                 Spacer(Modifier.height(6.dp))
-                CardAddAction(text = "新建标签") { showLabel = true }
+                            CardAddAction(text = "新建标签") { showLabel = true }
             }
 
+            Spacer(Modifier.height(12.dp))
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clickable { item = item.copy(favorite = !item.favorite) }
-                    .padding(vertical = 10.dp),
+                    .padding(vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Icon(
@@ -564,12 +565,18 @@ fun ItemEditScreen(
             title = { Text("替换已有密码？") },
             text = { Text("目标字段已有内容，生成的值会覆盖它。确定继续？") },
             confirmButton = {
-                TextButton(onClick = {
-                    pendingGenerated = null
-                    applyGenerated(generated)
-                }) { Text("替换") }
+                DialogTextButton(
+                    text = "替换",
+                    recommended = true,
+                    onClick = {
+                        pendingGenerated = null
+                        applyGenerated(generated)
+                    }
+                )
             },
-            dismissButton = { TextButton(onClick = { pendingGenerated = null }) { Text("取消") } }
+            dismissButton = {
+                DialogTextButton(text = "取消", neutral = true, onClick = { pendingGenerated = null })
+            }
         )
     }
 
@@ -604,18 +611,30 @@ fun ItemEditScreen(
             title = { Text("放弃未保存的修改？") },
             text = { Text("当前条目有改动尚未保存，离开后这些改动会丢失。") },
             confirmButton = {
-                TextButton(onClick = {
-                    showDiscardConfirm = false
-                    viewModel.goBack()
-                }) { Text("放弃改动") }
+                DialogTextButton(
+                    text = "放弃改动",
+                    destructive = true,
+                    onClick = {
+                        showDiscardConfirm = false
+                        viewModel.goBack()
+                    }
+                )
             },
             dismissButton = {
-                Row {
-                    TextButton(onClick = {
-                        showDiscardConfirm = false
-                        saveAndClose()
-                    }) { Text("保存并离开") }
-                    TextButton(onClick = { showDiscardConfirm = false }) { Text("取消") }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    DialogTextButton(
+                        text = "保存并离开",
+                        recommended = true,
+                        onClick = {
+                            showDiscardConfirm = false
+                            saveAndClose()
+                        }
+                    )
+                    DialogTextButton(
+                        text = "取消",
+                        neutral = true,
+                        onClick = { showDiscardConfirm = false }
+                    )
                 }
             }
         )
@@ -687,8 +706,11 @@ private fun NotesEditorBox(
                 .height(64.dp)
         )
         Column(
-            modifier = Modifier.width(40.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
+            // 与左侧输入框同高 64dp、图标与按钮整体居中：每行视觉高度一致，
+            // 不会再出现字段行比标题行/备注行高出一截的参差。
+            modifier = Modifier.width(40.dp).height(64.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
         ) {
             Icon(
                 Icons.AutoMirrored.Outlined.Notes,
@@ -697,7 +719,7 @@ private fun NotesEditorBox(
                 modifier = Modifier.size(18.dp)
             )
             Box {
-                IconButton(onClick = { menu = true }) {
+                IconButton(onClick = { menu = true }, modifier = Modifier.size(36.dp)) {
                     Icon(
                         Icons.Outlined.MoreVert,
                         contentDescription = "备注菜单",
@@ -863,8 +885,11 @@ private fun EditorFieldBox(
             }
         }
         Column(
-            modifier = Modifier.width(40.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
+            // 与左侧输入框同高 64dp、图标与按钮整体居中：每行视觉高度一致，
+            // 不会再出现字段行比标题行/备注行高出一截的参差。
+            modifier = Modifier.width(40.dp).height(64.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
         ) {
             Icon(
                 fieldTypeIcon(field.type),
@@ -873,7 +898,7 @@ private fun EditorFieldBox(
                 modifier = Modifier.size(18.dp)
             )
             Box {
-                IconButton(onClick = { menu = true }) {
+                IconButton(onClick = { menu = true }, modifier = Modifier.size(36.dp)) {
                     Icon(
                         Icons.Outlined.MoreVert,
                         contentDescription = "字段菜单",
@@ -1026,11 +1051,11 @@ private fun FileFieldBox(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = 72.dp)
+                .height(64.dp)
                 .clip(RoundedCornerShape(12.dp))
                 .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(12.dp))
                 .clickable(onClick = onPick)
-                .padding(horizontal = 12.dp, vertical = 12.dp),
+                .padding(horizontal = 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(
@@ -1290,19 +1315,13 @@ fun GeneratorDialog(onDismiss: () -> Unit, onUse: (String) -> Unit) {
         title = { Text("生成密码") },
         text = {
             Column {
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    FilterChip(
-                        selected = passwordMode,
-                        onClick = { passwordMode = true },
-                        label = { Text("随机密码") }
-                    )
-                    FilterChip(
-                        selected = !passwordMode,
-                        onClick = { passwordMode = false },
-                        label = { Text("口令短语") }
-                    )
-                }
-                Spacer(Modifier.height(10.dp))
+                SegmentedOptionRow(
+                    options = listOf(true to "随机密码", false to "口令短语"),
+                    selected = passwordMode,
+                    onSelect = { passwordMode = it },
+                    modifier = Modifier.padding(horizontal = 0.dp)
+                )
+                Spacer(Modifier.height(4.dp))
                 Text(
                     preview,
                     style = MaterialTheme.typography.titleMedium,
@@ -1317,7 +1336,7 @@ fun GeneratorDialog(onDismiss: () -> Unit, onUse: (String) -> Unit) {
                     TextButton(onClick = { seed++ }) { Text("重新生成") }
                     TextButton(onClick = {
                         ClipboardHelper.copySensitive(context, preview)
-                        Toast.makeText(context, "已复制，30 秒后自动清空", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, "已复制", Toast.LENGTH_SHORT).show()
                     }) { Text("复制") }
                 }
                 StrengthBar(strength)
@@ -1339,9 +1358,9 @@ fun GeneratorDialog(onDismiss: () -> Unit, onUse: (String) -> Unit) {
             }
         },
         confirmButton = {
-            TextButton(onClick = { onUse(preview) }) { Text("使用") }
+            DialogTextButton(text = "使用", recommended = true, onClick = { onUse(preview) })
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("取消") } }
+        dismissButton = { DialogTextButton(text = "取消", neutral = true, onClick = onDismiss) }
     )
 }
 
@@ -1351,10 +1370,11 @@ private fun ToggleRow(label: String, checked: Boolean, onChange: (Boolean) -> Un
         modifier = Modifier
             .fillMaxWidth()
             .clickable { onChange(!checked) }
-            .padding(vertical = 2.dp),
+            .padding(vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Checkbox(checked = checked, onCheckedChange = onChange)
+        SelectionMark(selected = checked)
+        Spacer(Modifier.width(10.dp))
         Text(label)
     }
 }

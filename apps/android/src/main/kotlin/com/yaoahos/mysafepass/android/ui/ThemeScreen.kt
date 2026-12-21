@@ -31,11 +31,11 @@ import androidx.compose.material.icons.outlined.Colorize
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -48,6 +48,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
@@ -57,8 +58,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.util.Locale
+import com.yaoahos.mysafepass.android.ui.theme.ACCENT_ADJUST_MAX
+import com.yaoahos.mysafepass.android.ui.theme.ACCENT_ADJUST_MIN
 import com.yaoahos.mysafepass.android.ui.theme.DynamicAccentState
 import com.yaoahos.mysafepass.android.ui.theme.LocalDynamicAccentState
+import com.yaoahos.mysafepass.android.ui.theme.LocalRawAccentColor
+import com.yaoahos.mysafepass.android.ui.theme.adjustAccentColor
 
 /** 主题页底部按色值来源显示不同的回退提示，避免两处文案写歪。 */
 private enum class ThemeFallbackHint {
@@ -114,7 +119,7 @@ fun ThemeScreen(viewModel: AppViewModel, state: AppUiState) {
         topBar = {
             TopAppBar(
                 navigationIcon = {
-                    IconButton(onClick = { viewModel.goBack() }) {
+                    RipplelessIconButton(onClick = { viewModel.goBack() }) {
                         Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "返回")
                     }
                 },
@@ -135,37 +140,19 @@ fun ThemeScreen(viewModel: AppViewModel, state: AppUiState) {
             Text("外观模式", fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.height(10.dp))
             Surface(
-                shape = RoundedCornerShape(14.dp),
-                color = MaterialTheme.colorScheme.surfaceVariant
+                shape = RoundedCornerShape(16.dp),
+                color = MaterialTheme.colorScheme.surface
             ) {
-                Row(Modifier.fillMaxWidth().padding(4.dp)) {
-                    listOf(
+                SegmentedOptionRow(
+                    options = listOf(
                         "SYSTEM" to "跟随系统",
                         "LIGHT" to "日间",
                         "DARK" to "夜间"
-                    ).forEach { (mode, label) ->
-                        val selected = settings.themeMode == mode
-                        Surface(
-                            shape = RoundedCornerShape(11.dp),
-                            color = if (selected) MaterialTheme.colorScheme.surface else Color.Transparent,
-                            shadowElevation = if (selected) 1.dp else 0.dp,
-                            modifier = Modifier.weight(1f).clickable { viewModel.setThemeMode(mode) }
-                        ) {
-                            Box(
-                                modifier = Modifier.fillMaxWidth().padding(vertical = 9.dp),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(
-                                    label,
-                                    fontSize = 13.5.sp,
-                                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-                                    color = if (selected) MaterialTheme.colorScheme.primary
-                                    else MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                        }
-                    }
-                }
+                    ),
+                    selected = settings.themeMode,
+                    onSelect = { viewModel.setThemeMode(it) },
+                    modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp)
+                )
             }
 
             Spacer(Modifier.height(20.dp))
@@ -180,6 +167,8 @@ fun ThemeScreen(viewModel: AppViewModel, state: AppUiState) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
+                            // 低版本不支持动态取色：整行（含图标、标题、开关）一起置灰。
+                            .alpha(if (dynamicSupported) 1f else 0.45f)
                             .clickable(enabled = dynamicSupported) {
                                 viewModel.setDynamicColor(!settings.dynamicColor)
                             }
@@ -363,9 +352,118 @@ fun ThemeScreen(viewModel: AppViewModel, state: AppUiState) {
                 fontSize = 12.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 lineHeight = 16.sp,
-                modifier = Modifier.padding(top = 8.dp, bottom = 24.dp)
+                modifier = Modifier.padding(top = 8.dp)
             )
+
+            Spacer(Modifier.height(20.dp))
+            Text("主题色调节", fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+            Spacer(Modifier.height(8.dp))
+            Surface(
+                shape = RoundedCornerShape(16.dp),
+                color = MaterialTheme.colorScheme.surface,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable {
+                                viewModel.setAccentAdjustEnabled(!settings.accentAdjustEnabled)
+                            }
+                            .padding(vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            Icons.Outlined.Colorize,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(20.dp)
+                        )
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .padding(start = 12.dp)
+                        ) {
+                            Text("调节亮度与饱和度", fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                            Text(
+                                "仅影响主题色，不改变页面底色",
+                                fontSize = 12.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(top = 1.dp)
+                            )
+                        }
+                        Switch(
+                            checked = settings.accentAdjustEnabled,
+                            onCheckedChange = { viewModel.setAccentAdjustEnabled(it) }
+                        )
+                    }
+                    if (settings.accentAdjustEnabled) {
+                        // 与 Theme.kt 同源：以未调节的原主色按滑块倍率计算，所见即所得。
+                        val preview = adjustAccentColor(
+                            LocalRawAccentColor.current ?: Color(settings.themeColor),
+                            settings.accentSaturation,
+                            settings.accentBrightness
+                        )
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.padding(top = 2.dp, bottom = 2.dp)
+                        ) {
+                            Text(
+                                "预览",
+                                fontSize = 13.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Box(
+                                modifier = Modifier
+                                    .padding(start = 12.dp)
+                                    .size(40.dp)
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(preview)
+                                    .border(1.dp, softControlOutlineColor(), RoundedCornerShape(12.dp))
+                            )
+                        }
+                        AccentAdjustSlider(
+                            label = "饱和度",
+                            value = settings.accentSaturation,
+                            onChange = { viewModel.setAccentSaturation(it) }
+                        )
+                        AccentAdjustSlider(
+                            label = "亮度",
+                            value = settings.accentBrightness,
+                            onChange = { viewModel.setAccentBrightness(it) }
+                        )
+                    }
+                }
+            }
+            Spacer(Modifier.height(24.dp))
         }
+    }
+}
+
+/** 主题色调节滑块：0.5x ~ 1.5x，1.0x 居中为原样，数值以百分比显示。 */
+@Composable
+private fun AccentAdjustSlider(
+    label: String,
+    value: Float,
+    onChange: (Float) -> Unit
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.fillMaxWidth().padding(top = 2.dp)
+    ) {
+        Text(label, fontSize = 13.sp, modifier = Modifier.width(48.dp))
+        Slider(
+            value = value,
+            onValueChange = onChange,
+            valueRange = ACCENT_ADJUST_MIN..ACCENT_ADJUST_MAX,
+            modifier = Modifier.weight(1f)
+        )
+        Text(
+            "${Math.round(value * 100)}%",
+            fontSize = 12.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(start = 6.dp).width(42.dp)
+        )
     }
 }
 

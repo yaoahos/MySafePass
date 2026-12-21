@@ -16,10 +16,10 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -121,7 +121,7 @@ fun LabelEditScreen(
         topBar = {
             TopAppBar(
                 navigationIcon = {
-                    IconButton(onClick = requestBack) {
+                    RipplelessIconButton(onClick = requestBack) {
                         Icon(
                             Icons.AutoMirrored.Outlined.ArrowBack,
                             contentDescription = "返回"
@@ -136,8 +136,15 @@ fun LabelEditScreen(
                     )
                 },
                 actions = {
-                    TextButton(onClick = save, enabled = canSave) {
-                        Text("保存", fontWeight = FontWeight.Bold)
+                    // 顶栏保存按钮：对钩图标，未满足保存条件时整体置灰。
+                    RipplelessIconButton(onClick = save, enabled = canSave) {
+                        Icon(
+                            Icons.Rounded.Check,
+                            contentDescription = "保存",
+                            tint = if (canSave) MaterialTheme.colorScheme.primary
+                            else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f),
+                            modifier = Modifier.size(24.dp)
+                        )
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(

@@ -18,6 +18,8 @@ import com.yaoahos.mysafepass.android.update.UpdateDownloadException
 import com.yaoahos.mysafepass.android.update.UpdateLog
 import com.yaoahos.mysafepass.android.update.UpdateNotifications
 import com.yaoahos.mysafepass.android.update.UpdateUnavailableException
+import com.yaoahos.mysafepass.android.ui.theme.ACCENT_ADJUST_MAX
+import com.yaoahos.mysafepass.android.ui.theme.ACCENT_ADJUST_MIN
 import com.yaoahos.mysafepass.core.crypto.VaultContainer
 import com.yaoahos.mysafepass.core.crypto.WrongPasswordException
 import com.yaoahos.mysafepass.core.io.VaultXml
@@ -1034,6 +1036,26 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     fun setDynamicColor(on: Boolean) {
         if (_state.value.settings.dynamicColor == on) return
         updateSettings { it.copy(dynamicColor = on) }
+    }
+
+    /** 主题色亮度 / 饱和度微调开关。倍率仍保存着，关掉只是不套用。 */
+    fun setAccentAdjustEnabled(on: Boolean) =
+        updateSettings { it.copy(accentAdjustEnabled = on) }
+
+    /** 设置主题色饱和度倍率（0.5x ~ 1.5x）。 */
+    fun setAccentSaturation(value: Float) {
+        val clamped = value.coerceIn(ACCENT_ADJUST_MIN, ACCENT_ADJUST_MAX)
+        val current = _state.value.settings
+        if (current.accentSaturation == clamped) return
+        updateSettings { it.copy(accentSaturation = clamped) }
+    }
+
+    /** 设置主题色亮度倍率（0.5x ~ 1.5x）。 */
+    fun setAccentBrightness(value: Float) {
+        val clamped = value.coerceIn(ACCENT_ADJUST_MIN, ACCENT_ADJUST_MAX)
+        val current = _state.value.settings
+        if (current.accentBrightness == clamped) return
+        updateSettings { it.copy(accentBrightness = clamped) }
     }
     fun setOnlyFavorites(value: Boolean) = _state.update { it.copy(onlyFavorites = value) }
     fun setSearchPasswords(value: Boolean) = updateSettings { it.copy(searchPasswords = value) }

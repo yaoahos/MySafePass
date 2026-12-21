@@ -32,7 +32,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
-import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.automirrored.outlined.HelpOutline
@@ -44,7 +44,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -123,7 +122,7 @@ fun LabelManagerScreen(
             } else {
                 TopAppBar(
                     navigationIcon = {
-                        IconButton(onClick = { viewModel.goBack() }) {
+                        RipplelessIconButton(onClick = { viewModel.goBack() }) {
                             Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "返回")
                         }
                     },
@@ -135,7 +134,7 @@ fun LabelManagerScreen(
                         )
                     },
                     actions = {
-                        IconButton(onClick = { help = true }) {
+                        RipplelessIconButton(onClick = { help = true }) {
                             Icon(Icons.AutoMirrored.Outlined.HelpOutline, contentDescription = "帮助")
                         }
                     },
@@ -211,16 +210,7 @@ fun LabelManagerScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         if (selectionMode) {
-                            Icon(
-                                if (label.id in selectedIds) Icons.Filled.CheckCircle else Icons.Outlined.RadioButtonUnchecked,
-                                contentDescription = null,
-                                tint = if (label.id in selectedIds) {
-                                    MaterialTheme.colorScheme.primary
-                                } else {
-                                    MaterialTheme.colorScheme.onSurfaceVariant
-                                },
-                                modifier = Modifier.size(21.dp)
-                            )
+                            SelectionMark(selected = label.id in selectedIds, size = 20.dp)
                             Spacer(Modifier.width(10.dp))
                         }
                         LabelGlyph(
@@ -253,7 +243,7 @@ fun LabelManagerScreen(
             title = { Text("关于标签") },
             text = { Text("标签用于给条目分组。一个条目可以同时属于多个标签；点击标签可改名、换颜色或删除。") },
             confirmButton = {
-                TextButton(onClick = { help = false }) { Text("知道了") }
+                DialogTextButton(text = "知道了", neutral = true, onClick = { help = false })
             }
         )
     }
@@ -298,17 +288,19 @@ private fun LabelSelectionActionsBar(
                 onClick = onDelete,
                 enabled = selectedCount > 0
             ) {
+                val shown = if (selectedCount > 0) MaterialTheme.colorScheme.error
+                else MaterialTheme.colorScheme.error.copy(alpha = 0.38f)
                 Icon(
                     Icons.Outlined.Delete,
                     contentDescription = null,
                     modifier = Modifier.size(17.dp),
-                    tint = MaterialTheme.colorScheme.error
+                    tint = shown
                 )
                 Spacer(Modifier.width(4.dp))
                 Text(
                     "删除",
                     fontSize = 12.sp,
-                    color = MaterialTheme.colorScheme.error
+                    color = shown
                 )
             }
         }
@@ -345,7 +337,7 @@ internal fun LabelEditDialog(
                 topBar = {
                     TopAppBar(
                         navigationIcon = {
-                            IconButton(onClick = onDismiss) {
+                            RipplelessIconButton(onClick = onDismiss) {
                                 Icon(Icons.Outlined.Close, contentDescription = "关闭")
                             }
                         },
@@ -357,12 +349,20 @@ internal fun LabelEditDialog(
                             )
                         },
                         actions = {
-                            TextButton(
+                            RipplelessIconButton(
                                 onClick = {
                                     onConfirm(name.trim(), color, sortOrder.toIntOrNull() ?: 0)
                                 },
                                 enabled = name.isNotBlank()
-                            ) { Text("保存", fontWeight = FontWeight.Bold) }
+                            ) {
+                                Icon(
+                                    Icons.Rounded.Check,
+                                    contentDescription = "保存",
+                                    tint = if (name.isNotBlank()) MaterialTheme.colorScheme.primary
+                                    else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f),
+                                    modifier = Modifier.size(24.dp)
+                                )
+                            }
                         },
                         colors = TopAppBarDefaults.topAppBarColors(
                             containerColor = MaterialTheme.colorScheme.background
@@ -529,13 +529,17 @@ internal fun LabelColorPickerDialog(
                         modifier = Modifier.weight(1f)
                     )
                     Spacer(Modifier.width(8.dp))
-                    TextButton(onClick = {
-                        val parsed = parseLabelHex(customHex)
-                        if (parsed == null) invalid = true else onSelect(parsed)
-                    }) { Text("应用") }
+                    DialogTextButton(
+                        text = "应用",
+                        recommended = true,
+                        onClick = {
+                            val parsed = parseLabelHex(customHex)
+                            if (parsed == null) invalid = true else onSelect(parsed)
+                        }
+                    )
                 }
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                    TextButton(onClick = onDismiss) { Text("取消", fontSize = 17.sp) }
+                    DialogTextButton(text = "取消", neutral = true, onClick = onDismiss)
                 }
             }
         }

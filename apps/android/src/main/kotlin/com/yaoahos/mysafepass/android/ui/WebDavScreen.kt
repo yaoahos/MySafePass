@@ -24,7 +24,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -101,7 +100,7 @@ fun WebDavScreen(viewModel: AppViewModel, state: AppUiState, restore: Boolean = 
         topBar = {
             TopAppBar(
                 navigationIcon = {
-                    IconButton(onClick = { viewModel.goBack() }) {
+                    RipplelessIconButton(onClick = { viewModel.goBack() }) {
                         Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "返回")
                     }
                 },
@@ -400,18 +399,22 @@ fun WebDavScreen(viewModel: AppViewModel, state: AppUiState, restore: Boolean = 
                 )
             },
             confirmButton = {
-                TextButton(
+                DialogTextButton(
+                    text = "覆盖本地",
+                    destructive = true,
                     onClick = {
                         showPullConfirm = false
                         viewModel.setWebDav(currentConfig())
                         viewModel.pullFromCloud()
                     }
-                ) {
-                    Text("覆盖本地")
-                }
+                )
             },
             dismissButton = {
-                TextButton(onClick = { showPullConfirm = false }) { Text("取消") }
+                DialogTextButton(
+                    text = "取消",
+                    neutral = true,
+                    onClick = { showPullConfirm = false }
+                )
             }
         )
     }
@@ -450,7 +453,9 @@ fun WebDavScreen(viewModel: AppViewModel, state: AppUiState, restore: Boolean = 
                 }
             },
             confirmButton = {
-                TextButton(
+                DialogTextButton(
+                    text = "下载并恢复",
+                    recommended = true,
                     onClick = {
                         // 恢复的是既有库，主密码只要求非空。
                         if (masterPassword.isBlank()) {
@@ -463,12 +468,14 @@ fun WebDavScreen(viewModel: AppViewModel, state: AppUiState, restore: Boolean = 
                             }
                         }
                     }
-                ) {
-                    Text("下载并恢复")
-                }
+                )
             },
             dismissButton = {
-                TextButton(onClick = { showMasterPrompt = false }) { Text("取消") }
+                DialogTextButton(
+                    text = "取消",
+                    neutral = true,
+                    onClick = { showMasterPrompt = false }
+                )
             }
         )
     }

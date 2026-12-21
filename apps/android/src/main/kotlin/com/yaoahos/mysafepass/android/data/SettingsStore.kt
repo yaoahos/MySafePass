@@ -25,6 +25,12 @@ data class AppSettings(
     val dynamicColor: Boolean = false,
     /** 外观模式：SYSTEM 跟随系统 / LIGHT 日间 / DARK 夜间。 */
     val themeMode: String = "SYSTEM",
+    /** 主题色亮度 / 饱和度微调开关；关闭时倍率不生效。 */
+    val accentAdjustEnabled: Boolean = false,
+    /** 主题色饱和度倍率，范围 0.5x ~ 1.5x。 */
+    val accentSaturation: Float = 1f,
+    /** 主题色亮度倍率，范围 0.5x ~ 1.5x。 */
+    val accentBrightness: Float = 1f,
     /** Empty means all entries; otherwise a label id shown by default. */
     val defaultLabelId: String? = null,
     /** Whether the vault search box also matches password field values. */

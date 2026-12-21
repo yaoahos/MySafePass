@@ -23,7 +23,6 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -67,7 +66,7 @@ fun VaultManagerScreen(viewModel: AppViewModel, state: AppUiState) {
         topBar = {
             TopAppBar(
                 navigationIcon = {
-                    IconButton(onClick = { viewModel.goBack() }) {
+                    RipplelessIconButton(onClick = { viewModel.goBack() }) {
                         Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "返回")
                     }
                 },
@@ -127,7 +126,7 @@ fun VaultManagerScreen(viewModel: AppViewModel, state: AppUiState) {
                         TextButton(onClick = { viewModel.selectVault(meta) }) {
                             Text("打开")
                         }
-                        IconButton(onClick = { deleteTarget = meta }) {
+                        RipplelessIconButton(onClick = { deleteTarget = meta }) {
                             Icon(Icons.Outlined.Delete, contentDescription = "删除")
                         }
                     }
@@ -184,7 +183,7 @@ fun VaultManagerScreen(viewModel: AppViewModel, state: AppUiState) {
                                     switchVisible = false
                                 }) { Text("切换到") }
                             }
-                            IconButton(onClick = { cloudDeleteTarget = entry }) {
+                            RipplelessIconButton(onClick = { cloudDeleteTarget = entry }) {
                                 Icon(
                                     Icons.Outlined.Delete,
                                     contentDescription = "删除云端密码库",
@@ -261,19 +260,25 @@ fun VaultManagerScreen(viewModel: AppViewModel, state: AppUiState) {
                 }
             },
             confirmButton = {
-                TextButton(onClick = {
-                    // 下载的是既有库，主密码只要求非空。
-                    if (switchPassword.isBlank()) {
-                        switchError = true
-                    } else {
-                        val password = switchPassword
-                        switchTarget = null
-                        switchPassword = ""
-                        viewModel.restoreFromCloud(state.webDav, entry.key, entry.name, password)
+                DialogTextButton(
+                    text = "下载并切换",
+                    recommended = true,
+                    onClick = {
+                        // 下载的是既有库，主密码只要求非空。
+                        if (switchPassword.isBlank()) {
+                            switchError = true
+                        } else {
+                            val password = switchPassword
+                            switchTarget = null
+                            switchPassword = ""
+                            viewModel.restoreFromCloud(state.webDav, entry.key, entry.name, password)
+                        }
                     }
-                }) { Text("下载并切换") }
+                )
             },
-            dismissButton = { TextButton(onClick = { switchTarget = null }) { Text("取消") } }
+            dismissButton = {
+                DialogTextButton(text = "取消", neutral = true, onClick = { switchTarget = null })
+            }
         )
     }
     cloudDeleteTarget?.let { entry ->

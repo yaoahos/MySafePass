@@ -28,7 +28,9 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CheckBox
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Archive
 import androidx.compose.material.icons.outlined.Check
@@ -54,7 +56,6 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.Scaffold
@@ -219,9 +220,10 @@ fun VaultContent(
                             )
                         }
                         Box {
-                            IconButton(
+                            RipplelessIconButton(
                                 onClick = { sortMenu = true },
-                                modifier = Modifier.size(32.dp)
+                                modifier = Modifier.size(32.dp),
+                                radius = 16.dp
                             ) {
                                 Icon(
                                     Icons.AutoMirrored.Outlined.Sort,
@@ -420,7 +422,7 @@ internal fun SelectionTopBar(
                 .padding(horizontal = 4.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            IconButton(onClick = onClose, modifier = Modifier.size(40.dp)) {
+            RipplelessIconButton(onClick = onClose, modifier = Modifier.size(40.dp)) {
                 Icon(Icons.Outlined.Close, contentDescription = "退出选择")
             }
             Text(
@@ -429,11 +431,14 @@ internal fun SelectionTopBar(
                 modifier = Modifier.padding(start = 4.dp)
             )
             Spacer(Modifier.weight(1f))
-            IconButton(onClick = onSelectAll, modifier = Modifier.size(40.dp)) {
+            // 全应用统一的一层圆角淡片反馈，不再画系统矩形波纹。
+            RipplelessIconButton(onClick = onSelectAll, modifier = Modifier.size(40.dp)) {
                 Icon(
-                    if (allSelected) Icons.Outlined.Check else Icons.Outlined.SelectAll,
+                    if (allSelected) Icons.Filled.CheckBox else Icons.Outlined.SelectAll,
                     contentDescription = if (allSelected) "取消全选" else "全选",
-                    tint = MaterialTheme.colorScheme.primary
+                    tint = if (allSelected) MaterialTheme.colorScheme.primary
+                    else MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.size(20.dp)
                 )
             }
         }
@@ -491,10 +496,13 @@ private fun SelectionAction(
     color: Color = MaterialTheme.colorScheme.onSurface,
     onClick: () -> Unit
 ) {
+    // 不可用的动作（例如多选时的「制作副本」）整块置灰：图标与文字都按
+    // disabled alpha 统一，不能再只靠 TextButton 的默认状态而让 tint 保持原色。
+    val shown = if (enabled) color else color.copy(alpha = 0.38f)
     TextButton(onClick = onClick, enabled = enabled) {
-        Icon(icon, contentDescription = null, modifier = Modifier.size(17.dp), tint = color)
+        Icon(icon, contentDescription = null, modifier = Modifier.size(17.dp), tint = shown)
         Spacer(Modifier.width(4.dp))
-        Text(label, fontSize = 12.sp, color = color)
+        Text(label, fontSize = 12.sp, color = shown)
     }
 }
 
@@ -530,6 +538,8 @@ private fun ItemCard(
     onToggleSelection: () -> Unit,
     onFavorite: () -> Unit
 ) {
+    // 用主题替换后的 LocalIndication 画圆角按压淡片；卡片自身有底色，
+    // 不能把淡片放在 onDrawBehind（会被 Card 底色盖住）。
     Card(
         modifier = modifier
             .fillMaxWidth()
@@ -541,7 +551,7 @@ private fun ItemCard(
         shape = RoundedCornerShape(15.dp),
         colors = CardDefaults.cardColors(
             containerColor = if (selected) {
-                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
+                selectedRowBackground()
             } else {
                 MaterialTheme.colorScheme.surface
             }
@@ -553,12 +563,14 @@ private fun ItemCard(
             verticalAlignment = Alignment.CenterVertically
         ) {
             if (selectionMode) {
-                Checkbox(
-                    checked = selected,
-                    onCheckedChange = { onToggleSelection() },
-                    modifier = Modifier.size(24.dp)
-                )
-                Spacer(Modifier.width(2.dp))
+                Box(
+                    modifier = Modifier
+                        .size(32.dp)
+                        .clickable(onClick = onToggleSelection),
+                    contentAlignment = Alignment.Center
+                ) {
+                    SelectionMark(selected = selected, size = 20.dp)
+                }
             }
             ItemIcon(item = item, size = 36.dp, corner = 10.dp, load = loadIcon)
             Spacer(Modifier.width(10.dp))
@@ -625,9 +637,10 @@ private fun ItemCard(
                 }
             }
             if (!selectionMode) {
-                IconButton(
+                RipplelessIconButton(
                     onClick = onFavorite,
-                    modifier = Modifier.size(32.dp)
+                    modifier = Modifier.size(32.dp),
+                    radius = 16.dp
                 ) {
                     Icon(
                         if (item.favorite) Icons.Outlined.Star else Icons.Outlined.StarBorder,
@@ -675,16 +688,8 @@ internal fun BulkLabelDialog(
                                 .padding(vertical = 2.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Checkbox(
-                                checked = label.id in checked,
-                                onCheckedChange = {
-                                    checked = if (label.id in checked) {
-                                        checked - label.id
-                                    } else {
-                                        checked + label.id
-                                    }
-                                }
-                            )
+                            SelectionMark(selected = label.id in checked)
+                            Spacer(Modifier.width(8.dp))
                             ColorDot(labelColor(label.color), 9)
                             Spacer(Modifier.width(8.dp))
                             Text(label.name)
@@ -694,10 +699,10 @@ internal fun BulkLabelDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = { onConfirm(checked) }) { Text("应用") }
+            DialogTextButton(text = "应用", onClick = { onConfirm(checked) }, recommended = true)
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("取消") }
+            DialogTextButton(text = "取消", onClick = onDismiss, neutral = true)
         }
     )
 }

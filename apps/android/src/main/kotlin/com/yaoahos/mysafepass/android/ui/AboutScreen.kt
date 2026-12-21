@@ -4,6 +4,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -15,12 +16,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -29,13 +30,16 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import com.yaoahos.mysafepass.android.BuildConfig
 import com.yaoahos.mysafepass.android.R
@@ -47,6 +51,7 @@ private const val PROJECT_URL = "https://github.com/yaoahos/MySafePass"
 @Composable
 fun AboutScreen(viewModel: AppViewModel, state: AppUiState) {
     val uriHandler = LocalUriHandler.current
+    var showLicenses by remember { mutableStateOf(false) }
     val openRepo: () -> Unit = {
         runCatching { uriHandler.openUri(PROJECT_URL) }
     }
@@ -54,7 +59,7 @@ fun AboutScreen(viewModel: AppViewModel, state: AppUiState) {
         topBar = {
             TopAppBar(
                 navigationIcon = {
-                    IconButton(onClick = { viewModel.goBack() }) {
+                    RipplelessIconButton(onClick = { viewModel.goBack() }) {
                         Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "返回")
                     }
                 },
@@ -121,38 +126,50 @@ fun AboutScreen(viewModel: AppViewModel, state: AppUiState) {
                 )
             }
 
-            SectionCard(title = "开源致谢") {
+            SectionCard(title = "开源协议") {
                 Text(
-                    "本项目使用以下开源项目与库；各自遵循其仓库中的开源许可证。",
+                    "本项目以 MIT 许可证发布，允许自由使用、复制、修改、合并、发布、分发及销售，" +
+                        "但须在所有副本或实质性部分中保留版权声明与许可声明。",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                Spacer(Modifier.height(8.dp))
-                listOf(
-                    "Kotlin" to "https://kotlinlang.org",
-                    "Jetpack Compose" to "https://developer.android.com/jetpack/compose",
-                    "AndroidX" to "https://developer.android.com/jetpack/androidx",
-                    "Ktor" to "https://ktor.io",
-                    "OkHttp" to "https://square.github.io/okhttp/",
-                    "kotlinx.serialization" to "https://github.com/Kotlin/kotlinx.serialization",
-                    "kotlinx.coroutines" to "https://github.com/Kotlin/kotlinx.coroutines",
-                    "AndroidX Biometric" to "https://developer.android.com/jetpack/androidx/releases/biometric",
-                    "AndroidX Security Crypto" to "https://developer.android.com/jetpack/androidx/releases/security"
-                ).forEach { (name, url) ->
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { runCatching { uriHandler.openUri(url) } }
-                            .padding(vertical = 4.dp)
-                    ) {
-                        Text(name, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
-                        Text(
-                            url,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.primary,
-                            textDecoration = TextDecoration.Underline
-                        )
-                    }
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    "软件按「原样」提供，不作任何明示或默示担保。",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+
+            SectionCard(title = "开源致谢") {
+                Text(
+                    "本项目使用 Kotlin、Jetpack Compose、AndroidX、Ktor、OkHttp、ZXing、Bouncy Castle 等开源项目，" +
+                        "各自遵循其仓库中的开源许可证。安装包内附组件清单与许可全文，可离线查看。",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(Modifier.height(4.dp))
+                // 参考 MyPurePlayer：外部链接列表收拢为单一「查看完整许可」入口，
+                // 点开即用安装包内置的许可全文（不必联网）。
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { showLicenses = true }
+                        .padding(vertical = 3.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        "查看完整许可",
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.Medium,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Icon(
+                        Icons.Outlined.ChevronRight,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(20.dp)
+                    )
                 }
             }
 
@@ -216,5 +233,8 @@ fun AboutScreen(viewModel: AppViewModel, state: AppUiState) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
+    }
+    if (showLicenses) {
+        LicenseNoticesDialog(onDismiss = { showLicenses = false })
     }
 }

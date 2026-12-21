@@ -4,12 +4,12 @@ MySafePass 是一个离线优先的密码管理器。当前提供 Android 客户
 
 - 项目名：`MySafePass`
 - 包名：`com.yaoahos.mysafepass`
-- 正式版本：`1.0.1`（versionCode 2）
+- 正式版本：`1.0.2`（versionCode 3）
 - 最低系统：Android 8.0（API 26）
 - 目标系统：Android 15（API 35）
-- 正式 APK：`MySafePass-1.0.1-release.apk`
-- APK 大小：3,978,427 字节
-- SHA-256：`743F7E12492CE2D69A0FC08B6DE7EA1450DE11C6EC1E37E204BD0C290BFC58A9`
+- 正式 APK：`MySafePass-1.0.2-release.apk`
+- APK 大小：3,880,202 字节
+- SHA-256：`3ACE77A7AEBF63283C55553A26C180467C7111339E0E8316250D99EE5F4E81A9`
 - 发布下载：[Releases](https://github.com/yaoahos/MySafePass/releases)
 
 > 本项目为独立实现，未使用任何第三方应用的源代码；界面与交互仅作设计参考。
@@ -134,7 +134,7 @@ MySafePass 面向希望把密码数据掌握在自己手里的用户。它不依
 - 明文流量策略集中在 `apps/android/src/main/res/xml/network_security_config.xml`：因为要支持用户自建的 HTTP WebDAV 服务才允许 cleartext，TLS 仍只信任系统 CA。
 - WebDAV 的 Basic 认证凭据只在目标主机上附加，服务端发生跨域重定向时不会把密码带给第三方主机。
 - 截屏默认禁止（FLAG_SECURE 阻止截屏与最近任务预览），需要时可在设置里手动允许。
-- 复制的密码会标记为敏感剪贴板内容，Android 13 及以上不会在剪贴板预览中显示明文。
+- 复制的密码会标记为敏感剪贴板内容，Android 13 及以上不会在剪贴板预览中显示明文；不做后台定时清空（受系统限制不可靠）。
 - 安装更新只接受应用自己下载到 `cache/updates/` 的 APK，其他应用无法通过外部 Intent 触发安装。
 - 条目删除以墓碑方式同步：本机删除的条目不会被云端旧数据复活，墓碑默认保留 90 天。
 
@@ -175,7 +175,7 @@ gradlew.bat :core:test :apps:android:assembleDebug
 产物：
 
 ```text
-apps/android/build/outputs/apk/debug/MySafePass-1.0.1-debug.apk
+apps/android/build/outputs/apk/debug/MySafePass-1.0.2-debug.apk
 ```
 
 ### 4. 正式构建
@@ -233,21 +233,21 @@ release 构建已启用代码压缩与资源收缩，并只保留真机 ABI：
 产物（文件名由 Gradle 按 `MySafePass-<版本>-<变体>.apk` 规则生成，无需再改名）：
 
 ```text
-apps/android/build/outputs/apk/release/MySafePass-1.0.1-release.apk
+apps/android/build/outputs/apk/release/MySafePass-1.0.2-release.apk
 ```
 
 ### 5. 校验 APK
 
 ```bat
-apksigner.bat verify --verbose MySafePass-1.0.1-release.apk
-aapt.exe dump badging MySafePass-1.0.1-release.apk
+apksigner.bat verify --verbose MySafePass-1.0.2-release.apk
+aapt.exe dump badging MySafePass-1.0.2-release.apk
 ```
 
 当前正式包的校验结果：
 
 - `package: com.yaoahos.mysafepass`
-- `versionCode: 2`
-- `versionName: 1.0.1`
+- `versionCode: 3`
+- `versionName: 1.0.2`
 - `application-label: MySafePass`
 - APK Signature Scheme v2：通过
 - 权限：`INTERNET`、`USE_BIOMETRIC`、`USE_FINGERPRINT`、`POST_NOTIFICATIONS`、`REQUEST_INSTALL_PACKAGES`、`CAMERA`（仅扫码录入动态验证码时使用，可拒绝并从相册选图）
@@ -348,20 +348,32 @@ Gradle 模块路径：
 - [Kotlin](https://kotlinlang.org/) — Apache-2.0
 - [Jetpack Compose](https://developer.android.com/jetpack/compose) — Apache-2.0
 - [AndroidX](https://developer.android.com/jetpack/androidx) — Apache-2.0
-- [Material Components for Android](https://github.com/material-components/material-components-android) — Apache-2.0
+- [AndroidX CameraX](https://developer.android.com/jetpack/androidx/releases/camera) — Apache-2.0
+- [AndroidX Biometric](https://developer.android.com/jetpack/androidx/releases/biometric) — Apache-2.0
 - [Ktor](https://ktor.io/) — Apache-2.0
-- [OkHttp](https://square.github.io/okhttp/) — Apache-2.0
+- [OkHttp](https://square.github.io/okhttp/) / [Okio](https://square.github.io/okio/) — Apache-2.0
 - [kotlinx.serialization](https://github.com/Kotlin/kotlinx.serialization) — Apache-2.0
 - [kotlinx.coroutines](https://github.com/Kotlin/kotlinx.coroutines) — Apache-2.0
-- [AndroidX Biometric](https://developer.android.com/jetpack/androidx/releases/biometric) — Apache-2.0
-- [AndroidX Security Crypto](https://developer.android.com/jetpack/androidx/releases/security) — Apache-2.0
+- [ZXing](https://github.com/zxing/zxing) — Apache-2.0
+- [Bouncy Castle](https://www.bouncycastle.org/) — Bouncy Castle Licence（MIT 风格）
 - [Have I Been Pwned](https://haveibeenpwned.com/) — 泄露查询 API
+
+运行时依赖全部为宽松许可证，不包含 GPL / AGPL / LGPL / MPL 组件；JUnit、Hamcrest 仅用于单元测试，不随 APK 分发。完整清单、版本与许可文本见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) 与 `apps/android/src/main/assets/licenses/` 目录。
 
 界面设计参考公开截图，代码、数据结构和实现均为独立完成。
 
 ---
 
 ## 十、版本记录
+
+**2026/12/21 · 1.0.2**
+- 优化：全局按压触感反馈统一，去除重叠波纹
+- 优化：第三方许可清单支持滑动切换，补充项目自身 MIT 许可说明
+- 优化：回收站清空改为图标按钮
+- 优化：顶部提示在切换页面时自动关闭
+- 变更：移除剪贴板内容自动清除功能
+- 变更：禁止截图时最近任务显示空白画面，避免内容泄露
+- 修复：返回转场偶发方向错误
 
 **2026/12/02 · 1.0.1**
 - 修复：条目详情页操作按钮与字段值对齐，点击不再显示水波纹

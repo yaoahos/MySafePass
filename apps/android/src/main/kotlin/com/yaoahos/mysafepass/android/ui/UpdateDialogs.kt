@@ -60,10 +60,10 @@ fun UpdateAvailableDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = onUpdate) { Text("立即更新") }
+            DialogTextButton(text = "立即更新", onClick = onUpdate, recommended = true)
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("稍后") }
+            DialogTextButton(text = "稍后", onClick = onDismiss, neutral = true)
         }
     )
 }
@@ -80,10 +80,10 @@ fun UpdateReadyDialog(
         title = { Text(if (version.isBlank()) "更新已下载" else "v$version 已下载完成") },
         text = { Text("是否立即安装新版本？安装前请允许本应用安装未知来源应用。") },
         confirmButton = {
-            TextButton(onClick = onInstall) { Text("安装") }
+            DialogTextButton(text = "安装", onClick = onInstall, recommended = true)
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("稍后") }
+            DialogTextButton(text = "稍后", onClick = onDismiss, neutral = true)
         }
     )
 }
@@ -146,7 +146,7 @@ fun ChangelogDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = onDismiss) { Text("关闭") }
+            DialogTextButton(text = "关闭", onClick = onDismiss, neutral = true)
         }
     )
 }

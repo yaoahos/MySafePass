@@ -8,7 +8,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -39,7 +38,6 @@ import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.automirrored.outlined.Label
-import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.Sell
@@ -51,8 +49,6 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.HorizontalDivider
@@ -103,11 +99,13 @@ import java.util.Locale
 private val RowIconTouch = 30.dp
 
 /**
- * 无涟漪图标按钮。
+ * 预览页行内图标按钮：全应用统一的一层按压反馈。
  *
- * 预览页的图标都紧贴字段值，Material 的圆形水波纹半径比图标大一圈，
- * 点一下就在字段/标题上盖出一块灰影，看着像误触高亮。这里去掉 indication，
- * 只保留点击；尺寸仍用 [defaultMinSize] 兜底 48dp，行内传了更小的 size 时以传入为准。
+ * 以前这里用裸 `clickable(onClick)`，走的是 M3 全局 `LocalIndication` 的矩形波纹；
+ * 而顶栏其它图标用的是 M3 `IconButton`（自带 ripple），两种口径混在一起，
+ * 表现为「有的按钮触感反馈不一样」。这里改成与 [RipplelessIconButton] 同一套
+ * （`indication = null` + 自绘圆角淡片），只亮一层，与全应用一致。
+ * 顶栏按钮本身会换成 [RipplelessIconButton]；这里保留给行内小图标用。
  */
 @Composable
 private fun FlatIconButton(
@@ -115,18 +113,11 @@ private fun FlatIconButton(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit
 ) {
-    Box(
-        modifier = modifier
-            .defaultMinSize(48.dp, 48.dp)
-            .clickable(
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null,
-                onClick = onClick
-            ),
-        contentAlignment = Alignment.Center
-    ) {
-        content()
-    }
+    RipplelessIconButton(
+        onClick = onClick,
+        modifier = modifier.defaultMinSize(48.dp, 48.dp),
+        content = content
+    )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -142,7 +133,6 @@ fun ItemViewScreen(viewModel: AppViewModel, state: AppUiState, itemId: String) {
 
     val context = LocalContext.current
     var showPassword by remember(itemId) { mutableStateOf(false) }
-    var moreMenu by remember { mutableStateOf(false) }
     var showLabels by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
     var historyFieldId by remember(itemId) { mutableStateOf<String?>(null) }
@@ -169,7 +159,7 @@ fun ItemViewScreen(viewModel: AppViewModel, state: AppUiState, itemId: String) {
     fun copyValue(value: String) {
         if (value.isBlank()) return
         ClipboardHelper.copySensitive(context, value)
-        viewModel.showMessage("已复制，30 秒后自动清空")
+        viewModel.showMessage("已复制")
     }
 
     fun openUrlValue(raw: String) {
@@ -194,13 +184,13 @@ fun ItemViewScreen(viewModel: AppViewModel, state: AppUiState, itemId: String) {
         topBar = {
             TopAppBar(
                 navigationIcon = {
-                    FlatIconButton(onClick = { viewModel.goBack() }) {
+                    RipplelessIconButton(onClick = { viewModel.goBack() }) {
                         Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "返回")
                     }
                 },
                 title = {},
                 actions = {
-                    FlatIconButton(onClick = { toggleFavorite() }) {
+                    RipplelessIconButton(onClick = { toggleFavorite() }) {
                         Icon(
                             if (item.favorite) Icons.Outlined.Star else Icons.Outlined.StarBorder,
                             contentDescription = if (item.favorite) "取消收藏" else "收藏",
@@ -208,39 +198,16 @@ fun ItemViewScreen(viewModel: AppViewModel, state: AppUiState, itemId: String) {
                             else MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
-                    FlatIconButton(onClick = { showLabels = true }) {
+                    RipplelessIconButton(onClick = { showLabels = true }) {
                         Icon(Icons.Outlined.Sell, contentDescription = "标签")
                     }
-                    Box {
-                        FlatIconButton(onClick = { moreMenu = true }) {
-                            Icon(Icons.Outlined.MoreVert, contentDescription = "更多")
-                        }
-                        DropdownMenu(expanded = moreMenu, onDismissRequest = { moreMenu = false }) {
-                            DropdownMenuItem(
-                                text = { Text("编辑") },
-                                leadingIcon = { Icon(Icons.Outlined.Edit, contentDescription = null) },
-                                onClick = {
-                                    moreMenu = false
-                                    viewModel.navigate(Screen.EditItem(item.id, fromView = true))
-                                }
-                            )
-                            DropdownMenuItem(
-                                text = { Text("制作副本") },
-                                leadingIcon = { Icon(Icons.Outlined.ContentCopy, contentDescription = null) },
-                                onClick = {
-                                    moreMenu = false
-                                    viewModel.duplicateItem(item.id)
-                                }
-                            )
-                            DropdownMenuItem(
-                                text = { Text("移入回收站") },
-                                leadingIcon = { Icon(Icons.Outlined.Delete, contentDescription = null) },
-                                onClick = {
-                                    moreMenu = false
-                                    confirmDelete = true
-                                }
-                            )
-                        }
+                    // 更多菜单直接换成删除按钮：编辑用右下角悬浮按钮，制作副本去掉。
+                    RipplelessIconButton(onClick = { confirmDelete = true }) {
+                        Icon(
+                            Icons.Outlined.Delete,
+                            contentDescription = "移入回收站",
+                            tint = MaterialTheme.colorScheme.error
+                        )
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
@@ -810,12 +777,8 @@ private fun ItemLabelDialog(
                                 .padding(vertical = 4.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Checkbox(
-                                checked = label.id in picked,
-                                onCheckedChange = {
-                                    picked = if (label.id in picked) picked - label.id else picked + label.id
-                                }
-                            )
+                            SelectionMark(selected = label.id in picked)
+                            Spacer(Modifier.width(8.dp))
                             ColorDot(labelColor(label.color), 9)
                             Spacer(Modifier.width(8.dp))
                             Text(label.name, fontSize = 15.sp)
@@ -825,10 +788,10 @@ private fun ItemLabelDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = { onSave(picked) }) { Text("保存") }
+            DialogTextButton(text = "保存", onClick = { onSave(picked) }, recommended = true)
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("取消") }
+            DialogTextButton(text = "取消", onClick = onDismiss, neutral = true)
         }
     )
 }
@@ -948,18 +911,20 @@ private fun FieldHistoryDialog(
         confirmButton = {
             val index = deleting
             if (index != null) {
-                TextButton(onClick = {
-                    pendingDelete = null
-                    onDelete(index)
-                }) {
-                    Text("删除", color = MaterialTheme.colorScheme.error)
-                }
+                DialogTextButton(
+                    text = "删除",
+                    destructive = true,
+                    onClick = {
+                        pendingDelete = null
+                        onDelete(index)
+                    }
+                )
             } else {
-                TextButton(onClick = onDismiss) { Text("关闭") }
+                DialogTextButton(text = "关闭", onClick = onDismiss, neutral = true)
             }
         },
         dismissButton = if (deleting != null) {
-            { TextButton(onClick = { pendingDelete = null }) { Text("取消") } }
+            { DialogTextButton(text = "取消", onClick = { pendingDelete = null }, neutral = true) }
         } else null
     )
 }

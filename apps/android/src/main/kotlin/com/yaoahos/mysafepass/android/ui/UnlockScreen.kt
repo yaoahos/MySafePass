@@ -427,11 +427,14 @@ fun CreateVaultDialog(onDismiss: () -> Unit, onCreate: (String, String) -> Unit)
             }
         },
         confirmButton = {
-            TextButton(onClick = { onCreate(name, password) }, enabled = canCreate) {
-                Text("创建")
-            }
+            DialogTextButton(
+                text = "创建",
+                onClick = { onCreate(name, password) },
+                enabled = canCreate,
+                recommended = true
+            )
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("取消") } }
+        dismissButton = { DialogTextButton(text = "取消", onClick = onDismiss, neutral = true) }
     )
 }
 
@@ -486,14 +489,14 @@ fun RestoreVaultDialog(
             }
         },
         confirmButton = {
-            TextButton(
+            DialogTextButton(
+                text = "恢复",
                 onClick = { uri?.let { onRestoreLocal(it, password, name.trim()) } },
-                enabled = enabled
-            ) {
-                Text("恢复")
-            }
+                enabled = enabled,
+                recommended = true
+            )
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("取消") } }
+        dismissButton = { DialogTextButton(text = "取消", onClick = onDismiss, neutral = true) }
     )
 }
 

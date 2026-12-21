@@ -11,6 +11,7 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -95,9 +96,13 @@ fun AppRoot(viewModel: AppViewModel, activity: MainActivity) {
         if (state.unlocked) viewModel.restartIdleWatch()
     }
 
-    // 进入详情/编辑/设置等覆盖页时收起输入法。
-    // 以前在搜索结果里点条目打开详情，搜索框仍持有焦点，键盘会一直挂在详情页下面。
+    // 切换页面时自动关掉顶部提示：上一条说的是上一个页面里做的事，留到新页面会让人
+    // 以为新页面也出了同样的问题（参考 MyPurePlayer 的 Notice.clear）。
+    // 必须放在下面 message/error 入队 effect 之前声明：同批次的 navigate + showMessage
+    // 会先在这里清空、再由入队 effect 加入新提示，新页面的操作反馈不会被吞。
+    // 进入详情/编辑/设置等覆盖页时同时收起输入法（以前搜索框焦点会挂在详情页下面）。
     LaunchedEffect(state.screen) {
+        noticeQueue = emptyList()
         if (state.screen != Screen.Vault && state.screen != Screen.Tools) {
             focusManager.clearFocus(force = true)
             keyboardController?.hide()
@@ -154,7 +159,10 @@ fun AppRoot(viewModel: AppViewModel, activity: MainActivity) {
             "LIGHT" -> false
             "DARK" -> true
             else -> isSystemInDarkTheme()
-        }
+        },
+        accentAdjustEnabled = state.settings.accentAdjustEnabled,
+        accentSaturation = state.settings.accentSaturation,
+        accentBrightness = state.settings.accentBrightness
     ) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
             val wide = maxWidth >= 600.dp
@@ -251,13 +259,23 @@ fun AppRoot(viewModel: AppViewModel, activity: MainActivity) {
                             } else {
                                 Box(Modifier.fillMaxSize()) {
                                     MainTabShell(viewModel, state, screenStateHolder)
+                                    // 方向必须跟「这一次 targetState 变化」绑定，不能只信全局 navForward：
+                                    // 快速连续导航（如保存后立即返回）时 navForward 已被下一次操作改写，
+                                    // 单看它会让动画用错方向。rememberUpdatedState 保证读到当前重组的值。
+                                    val navForwardState = rememberUpdatedState(state.navForward)
                                             AnimatedContent(
                                                 targetState = state.screen
                                                     .takeIf { it != Screen.Vault && it != Screen.Tools },
                                                 transitionSpec = {
-                                                    // 从 tab 层进来一定是前进；回到 tab 层（target 为 null）
-                                                    // 一定是返回。其余情况看 ViewModel 记录的方向。
-                                                    val forward = targetState != null && state.navForward
+                                                    // tab 层与 overlay 层的边界是确定的，不依赖任何可变状态：
+                                                    //   target=null            → 回到 tab 层，一定返回
+                                                    //   initial=null           → 从 tab 层进入，一定前进
+                                                    //   initial/target 都非 null → overlay 之间跳转，看导航方向
+                                                    val forward = when {
+                                                        targetState == null -> false
+                                                        initialState == null -> true
+                                                        else -> navForwardState.value
+                                                    }
                                                     pageTransition(forward)
                                                 },
                                                 modifier = Modifier
@@ -384,25 +402,33 @@ fun AppRoot(viewModel: AppViewModel, activity: MainActivity) {
                             Text("以后可以用系统指纹快速解锁这个密码库，主密码仍然可以随时使用。")
                         },
                         confirmButton = {
-                            TextButton(onClick = {
-                                val cipher = viewModel.prepareFingerprintEnrollment()
-                                viewModel.dismissFingerprintPrompt()
-                                if (cipher == null) {
-                                    viewModel.showError("系统安全存储不可用，无法开启指纹解锁")
-                                } else {
-                                    BiometricHelper.authenticate(
-                                        activity,
-                                        cipher,
-                                        onSuccess = { authenticated ->
-                                            viewModel.enableFingerprint(authenticated)
-                                        },
-                                        onFailure = { _, message -> viewModel.showError(message) }
-                                    )
+                            DialogTextButton(
+                                text = "开启",
+                                recommended = true,
+                                onClick = {
+                                    val cipher = viewModel.prepareFingerprintEnrollment()
+                                    viewModel.dismissFingerprintPrompt()
+                                    if (cipher == null) {
+                                        viewModel.showError("系统安全存储不可用，无法开启指纹解锁")
+                                    } else {
+                                        BiometricHelper.authenticate(
+                                            activity,
+                                            cipher,
+                                            onSuccess = { authenticated ->
+                                                viewModel.enableFingerprint(authenticated)
+                                            },
+                                            onFailure = { _, message -> viewModel.showError(message) }
+                                        )
+                                    }
                                 }
-                            }) { Text("开启") }
+                            )
                         },
                         dismissButton = {
-                            TextButton(onClick = { viewModel.dismissFingerprintPrompt() }) { Text("以后再说") }
+                            DialogTextButton(
+                                text = "以后再说",
+                                neutral = true,
+                                onClick = { viewModel.dismissFingerprintPrompt() }
+                            )
                         }
                     )
                 }
@@ -464,14 +490,18 @@ fun AppRoot(viewModel: AppViewModel, activity: MainActivity) {
                             )
                         },
                         confirmButton = {
-                            TextButton(onClick = { viewModel.deleteRemoteDeletedVault() }) {
-                                Text("删除本地")
-                            }
+                            DialogTextButton(
+                                text = "删除本地",
+                                destructive = true,
+                                onClick = { viewModel.deleteRemoteDeletedVault() }
+                            )
                         },
                         dismissButton = {
-                            TextButton(onClick = { viewModel.restoreRemoteDeletedToCloud() }) {
-                                Text("恢复到云端")
-                            }
+                            DialogTextButton(
+                                text = "恢复到云端",
+                                neutral = true,
+                                onClick = { viewModel.restoreRemoteDeletedToCloud() }
+                            )
                         }
                     )
                 }
@@ -484,24 +514,30 @@ fun AppRoot(viewModel: AppViewModel, activity: MainActivity) {
                             Text("本地与云端都有新的修改。请选择保留哪一份，或合并两边并保留冲突副本。")
                         },
                         confirmButton = {
-                            TextButton(
+                            DialogTextButton(
+                                text = "合并",
+                                recommended = true,
                                 onClick = {
                                     viewModel.resolveSyncConflict(ConflictStrategy.MERGE)
                                 }
-                            ) { Text("合并") }
+                            )
                         },
                         dismissButton = {
-                            Row {
-                                TextButton(
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                DialogTextButton(
+                                    text = "保留本地",
+                                    neutral = true,
                                     onClick = {
                                         viewModel.resolveSyncConflict(ConflictStrategy.KEEP_LOCAL)
                                     }
-                                ) { Text("保留本地") }
-                                TextButton(
+                                )
+                                DialogTextButton(
+                                    text = "使用云端",
+                                    neutral = true,
                                     onClick = {
                                         viewModel.resolveSyncConflict(ConflictStrategy.KEEP_REMOTE)
                                     }
-                                ) { Text("使用云端") }
+                                )
                             }
                         }
                     )

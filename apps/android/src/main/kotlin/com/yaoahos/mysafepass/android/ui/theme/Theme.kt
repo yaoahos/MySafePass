@@ -1,5 +1,6 @@
 package com.yaoahos.mysafepass.android.ui.theme
 
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
@@ -17,6 +18,7 @@ import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import com.yaoahos.mysafepass.android.ui.pressIndication
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -46,6 +48,60 @@ enum class DynamicAccentState {
 
 val LocalDynamicAccentState = staticCompositionLocalOf { DynamicAccentState.FALLBACK }
 
+/** 未经过亮度/饱和度调节的原始主色，供主题页的调节预览块使用。 */
+val LocalRawAccentColor = staticCompositionLocalOf<Color?> { null }
+
+/** 滑块倍率范围：0.5x ~ 1.5x（对应主题页两个 Slider 的 valueRange）。 */
+const val ACCENT_ADJUST_MIN = 0.5f
+const val ACCENT_ADJUST_MAX = 1.5f
+
+/**
+ * 按主题页滑块调节主题色：在 HSV 空间把饱和度、明度按倍率缩放，色相不动。
+ * 1f = 原样返回。只作用于主色派生出的 primary / primaryContainer 等，
+ * 页面背景色仍由未调节的原色派生。
+ */
+fun adjustAccentColor(color: Color, saturation: Float, brightness: Float): Color {
+    if (saturation == 1f && brightness == 1f) return color.copy(alpha = 1f)
+    val hsv = color.toHsv()
+    val s = (hsv.saturation * saturation).coerceIn(0f, 1f)
+    val v = (hsv.value * brightness).coerceIn(0f, 1f)
+    return hsvToColor(hsv.hue, s, v)
+}
+
+private data class Hsv(val hue: Float, val saturation: Float, val value: Float)
+
+private fun Color.toHsv(): Hsv {
+    val r = red
+    val g = green
+    val b = blue
+    val max = maxOf(r, g, b)
+    val min = minOf(r, g, b)
+    val delta = max - min
+    if (delta <= 0f) return Hsv(0f, 0f, max)
+    val hue = when (max) {
+        r -> ((g - b) / delta) % 6f
+        g -> (b - r) / delta + 2f
+        else -> (r - g) / delta + 4f
+    }.let { if (it < 0f) it + 6f else it } * 60f
+    return Hsv(hue, delta / max, max)
+}
+
+private fun hsvToColor(hue: Float, saturation: Float, value: Float): Color {
+    val c = value * saturation
+    val x = c * (1f - kotlin.math.abs((hue / 60f) % 2f - 1f))
+    val m = value - c
+    val sector = ((hue % 360f) + 360f) % 360f / 60f
+    val (r, g, b) = when {
+        sector < 1f -> Triple(c, x, 0f)
+        sector < 2f -> Triple(x, c, 0f)
+        sector < 3f -> Triple(0f, c, x)
+        sector < 4f -> Triple(0f, x, c)
+        sector < 5f -> Triple(x, 0f, c)
+        else -> Triple(c, 0f, x)
+    }
+    return Color(r + m, g + m, b + m, alpha = 1f)
+}
+
 /** 壁纸色的三种状态：读到了 / 读不到 / 还没读完。 */
 private sealed interface SeedState {
     data object Pending : SeedState
@@ -62,6 +118,10 @@ fun MySafePassTheme(
     /** 跟随桌面壁纸：主色取系统从壁纸提取的结果；取不到时回落到 [themeColor]。 */
     dynamic: Boolean = false,
     darkTheme: Boolean = isSystemInDarkTheme(),
+    /** 主题色亮度 / 饱和度微调开关；关闭时倍率不生效。 */
+    accentAdjustEnabled: Boolean = false,
+    accentSaturation: Float = 1f,
+    accentBrightness: Float = 1f,
     content: @Composable () -> Unit
 ) {
     val context = LocalContext.current
@@ -102,24 +162,33 @@ fun MySafePassTheme(
     // 之前这里回落到 dynamicLight/DarkColorScheme，结果整屏是「来路不明的灰」——
     // 深蓝壁纸配灰界面，比不跟随更糟，已移除这条退路。
     val effectiveSeed = (seedState as? SeedState.Ready)?.color
-    val scheme = when {
-        effectiveSeed != null -> {
-            val primary = seedToPrimary(effectiveSeed, darkTheme)
-            if (darkTheme) darkScheme(primary) else lightScheme(primary)
-        }
-        darkTheme -> darkScheme(themeColor)
-        else -> lightScheme(themeColor)
+    // 未调节的原主色：动态取色生效时为壁纸派生色，否则为自选色。
+    val rawPrimary = effectiveSeed?.let { seedToPrimary(it, darkTheme) } ?: themeColor
+    // 滑块只调节主题色影响范围（primary 及其派生），不改变页面底色。
+    val primary = if (accentAdjustEnabled) {
+        adjustAccentColor(rawPrimary, accentSaturation, accentBrightness)
+    } else {
+        rawPrimary
     }
+    val scheme = if (darkTheme) darkScheme(primary) else lightScheme(primary)
     // 主题页据此标记预置配色：跟随壁纸时不选，回落自选色时选中正在用的那一块。
     val dynamicAccentState = when {
         seedState is SeedState.Ready -> DynamicAccentState.FOLLOWING
         seedState is SeedState.Pending -> DynamicAccentState.PENDING
         else -> DynamicAccentState.FALLBACK
     }
-    CompositionLocalProvider(LocalDynamicAccentState provides dynamicAccentState) {
-        MaterialTheme(
-            colorScheme = scheme,
-            typography = Typography(),
+    MaterialTheme(
+        colorScheme = scheme,
+        typography = Typography()
+    ) {
+        // 全局按压指示器：14dp 圆角淡片（亮色主题色 20% / 深色白色 12%），
+        // 替代 Material 默认的矩形 ripple。放在 MaterialTheme 内层才能读到
+        // 当前配色（亮/暗决定淡片颜色）。
+        val indication = pressIndication()
+        CompositionLocalProvider(
+            LocalDynamicAccentState provides dynamicAccentState,
+            LocalRawAccentColor provides rawPrimary,
+            LocalIndication provides indication,
             content = content
         )
     }

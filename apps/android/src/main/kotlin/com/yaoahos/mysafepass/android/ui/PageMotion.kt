@@ -1,11 +1,12 @@
 package com.yaoahos.mysafepass.android.ui
 
 import androidx.compose.animation.ContentTransform
+import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.animation.togetherWith
 import androidx.compose.ui.unit.IntOffset
 
 /**
@@ -71,9 +72,16 @@ fun pageTransition(forward: Boolean): ContentTransform {
     } else {
         slideOutHorizontally(animationSpec = spec) { it }
     }
-    return (enter togetherWith exit).apply {
-        targetContentZIndex = if (forward) 1f else -1f
-    }
+    return ContentTransform(
+        targetContentEnter = enter,
+        initialContentExit = exit,
+        targetContentZIndex = if (forward) 1f else -1f,
+        // 关掉 AnimatedContent 默认的尺寸动画。两页都是整屏，尺寸本该恒定；
+        // 但只要目标分支内容高度变化（列表从空到有、键盘收起），默认 SizeTransform
+        // 会用 spring 把整块内容伸缩一下，看起来就是「返回时页面朝中间缩一下 / 方向不对」。
+        // 与 MyFileBox 同口径：snap 让尺寸瞬时到位，转场只剩纯水平位移。
+        sizeTransform = SizeTransform(clip = true) { _, _ -> snap() }
+    )
 }
 
 /**
@@ -87,7 +95,10 @@ fun tabTransition(toRight: Boolean): ContentTransform {
     val spec = tween<IntOffset>(PageMotion.TAB_DURATION_MS, easing = PageMotion.Easing)
     val enter = slideInHorizontally(animationSpec = spec) { if (toRight) it else -it }
     val exit = slideOutHorizontally(animationSpec = spec) { if (toRight) -it else it }
-    return (enter togetherWith exit).apply {
-        targetContentZIndex = 1f
-    }
+    return ContentTransform(
+        targetContentEnter = enter,
+        initialContentExit = exit,
+        targetContentZIndex = 1f,
+        sizeTransform = SizeTransform(clip = true) { _, _ -> snap() }
+    )
 }

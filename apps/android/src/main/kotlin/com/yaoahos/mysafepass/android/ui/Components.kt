@@ -532,21 +532,15 @@ fun InputDialog(
                         horizontalArrangement = Arrangement.End,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        TextButton(onClick = onDismiss) { Text(dismissText) }
-                        Spacer(Modifier.width(4.dp))
-                        Button(
+                        DialogTextButton(text = dismissText, onClick = onDismiss, neutral = true)
+                        Spacer(Modifier.width(8.dp))
+                        DialogTextButton(
+                            text = confirmText,
                             onClick = onConfirm,
                             enabled = confirmEnabled,
-                            shape = RoundedCornerShape(50),
-                            colors = if (destructive) {
-                                ButtonDefaults.buttonColors(
-                                    containerColor = MaterialTheme.colorScheme.error,
-                                    contentColor = MaterialTheme.colorScheme.onError
-                                )
-                            } else {
-                                ButtonDefaults.buttonColors()
-                            }
-                        ) { Text(confirmText) }
+                            destructive = destructive,
+                            recommended = !destructive
+                        )
                     }
                 }
             }
@@ -568,15 +562,15 @@ fun ConfirmDialog(
         title = { Text(title) },
         text = { Text(text) },
         confirmButton = {
-            TextButton(onClick = onConfirm) {
-                Text(
-                    confirmText,
-                    color = if (destructive) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
-                )
-            }
+            DialogTextButton(
+                text = confirmText,
+                onClick = onConfirm,
+                destructive = destructive,
+                recommended = !destructive
+            )
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("取消") }
+            DialogTextButton(text = "取消", onClick = onDismiss, neutral = true)
         }
     )
 }
