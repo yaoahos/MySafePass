@@ -45,7 +45,6 @@ import androidx.compose.material.icons.outlined.PhotoLibrary
 import androidx.compose.material.icons.outlined.QrCodeScanner
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -181,7 +180,7 @@ fun QrScannerDialog(
                     .padding(start = 6.dp, end = 6.dp, top = 6.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                IconButton(onClick = onDismiss) {
+                RipplelessIconButton(onClick = onDismiss) {
                     Icon(Icons.Outlined.Close, contentDescription = "关闭", tint = Color.White)
                 }
                 Spacer(Modifier.width(4.dp))
@@ -193,7 +192,7 @@ fun QrScannerDialog(
                 )
                 Spacer(Modifier.weight(1f))
                 if (granted) {
-                    IconButton(onClick = { torchOn = !torchOn }) {
+                    RipplelessIconButton(onClick = { torchOn = !torchOn }) {
                         Icon(
                             if (torchOn) Icons.Outlined.FlashOff else Icons.Outlined.FlashOn,
                             contentDescription = if (torchOn) "关闭手电筒" else "打开手电筒",

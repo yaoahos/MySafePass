@@ -75,7 +75,6 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -460,7 +459,7 @@ fun ItemEditScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clickable { item = item.copy(favorite = !item.favorite) }
-                    .padding(vertical = 8.dp),
+                    .padding(horizontal = 10.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Icon(
@@ -719,7 +718,7 @@ private fun NotesEditorBox(
                 modifier = Modifier.size(18.dp)
             )
             Box {
-                IconButton(onClick = { menu = true }, modifier = Modifier.size(36.dp)) {
+                RipplelessIconButton(onClick = { menu = true }) {
                     Icon(
                         Icons.Outlined.MoreVert,
                         contentDescription = "备注菜单",
@@ -826,7 +825,7 @@ private fun EditorFieldBox(
             // 扫码入口在右侧 ⋮ 菜单里。
             val trailing: (@Composable () -> Unit)? = if (field.type.obscured) {
                 {
-                    IconButton(onClick = { visible = !visible }) {
+                    RipplelessIconButton(onClick = { visible = !visible }) {
                         Icon(
                             if (visible) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility,
                             contentDescription = if (visible) "隐藏密码" else "显示密码",
@@ -898,7 +897,7 @@ private fun EditorFieldBox(
                 modifier = Modifier.size(18.dp)
             )
             Box {
-                IconButton(onClick = { menu = true }, modifier = Modifier.size(36.dp)) {
+                RipplelessIconButton(onClick = { menu = true }) {
                     Icon(
                         Icons.Outlined.MoreVert,
                         contentDescription = "字段菜单",
@@ -1081,7 +1080,7 @@ private fun FileFieldBox(
                 )
             }
             if (bytes != null) {
-                IconButton(onClick = { confirmClear = true }) {
+                RipplelessIconButton(onClick = { confirmClear = true }) {
                     Icon(
                         Icons.Outlined.Close,
                         contentDescription = "清除文件",

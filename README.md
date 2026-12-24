@@ -4,12 +4,12 @@ MySafePass 是一个离线优先的密码管理器。当前提供 Android 客户
 
 - 项目名：`MySafePass`
 - 包名：`com.yaoahos.mysafepass`
-- 正式版本：`1.0.2`（versionCode 3）
+- 正式版本：`1.0.3`（versionCode 4）
 - 最低系统：Android 8.0（API 26）
 - 目标系统：Android 15（API 35）
-- 正式 APK：`MySafePass-1.0.2-release.apk`
-- APK 大小：3,880,202 字节
-- SHA-256：`3ACE77A7AEBF63283C55553A26C180467C7111339E0E8316250D99EE5F4E81A9`
+- 正式 APK：`MySafePass-1.0.3-release.apk`
+- APK 大小：3,880,342 字节
+- SHA-256：`9B1385DE5C8C8692756923D67BA06EAAC8B3183B90F9D88CFBCD3BDAEF210B86`
 - 发布下载：[Releases](https://github.com/yaoahos/MySafePass/releases)
 
 > 本项目为独立实现，未使用任何第三方应用的源代码；界面与交互仅作设计参考。
@@ -175,7 +175,7 @@ gradlew.bat :core:test :apps:android:assembleDebug
 产物：
 
 ```text
-apps/android/build/outputs/apk/debug/MySafePass-1.0.2-debug.apk
+apps/android/build/outputs/apk/debug/MySafePass-1.0.3-debug.apk
 ```
 
 ### 4. 正式构建
@@ -233,21 +233,21 @@ release 构建已启用代码压缩与资源收缩，并只保留真机 ABI：
 产物（文件名由 Gradle 按 `MySafePass-<版本>-<变体>.apk` 规则生成，无需再改名）：
 
 ```text
-apps/android/build/outputs/apk/release/MySafePass-1.0.2-release.apk
+apps/android/build/outputs/apk/release/MySafePass-1.0.3-release.apk
 ```
 
 ### 5. 校验 APK
 
 ```bat
-apksigner.bat verify --verbose MySafePass-1.0.2-release.apk
-aapt.exe dump badging MySafePass-1.0.2-release.apk
+apksigner.bat verify --verbose MySafePass-1.0.3-release.apk
+aapt.exe dump badging MySafePass-1.0.3-release.apk
 ```
 
 当前正式包的校验结果：
 
 - `package: com.yaoahos.mysafepass`
-- `versionCode: 3`
-- `versionName: 1.0.2`
+- `versionCode: 4`
+- `versionName: 1.0.3`
 - `application-label: MySafePass`
 - APK Signature Scheme v2：通过
 - 权限：`INTERNET`、`USE_BIOMETRIC`、`USE_FINGERPRINT`、`POST_NOTIFICATIONS`、`REQUEST_INSTALL_PACKAGES`、`CAMERA`（仅扫码录入动态验证码时使用，可拒绝并从相册选图）
@@ -365,6 +365,13 @@ Gradle 模块路径：
 ---
 
 ## 十、版本记录
+
+**2026/12/24 · 1.0.3**
+- 优化：底栏切换转场时长统一为 240ms
+- 优化：排序、收藏与行内图标按钮的按压反馈口径统一
+- 修复：条目预览页整行按压亮片与卡片边界重叠
+- 修复：条目预览页字段文字与按压亮片及行内图标贴合
+- 修复：密码强度徽标在深色主题下显示突兀
 
 **2026/12/21 · 1.0.2**
 - 优化：全局按压触感反馈统一，去除重叠波纹

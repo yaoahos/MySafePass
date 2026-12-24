@@ -55,7 +55,6 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -245,7 +244,7 @@ fun PasswordField(
         visualTransformation = if (visible) VisualTransformation.None else PasswordVisualTransformation(),
         trailingIcon = if (onToggleVisibility != null) {
             {
-                IconButton(onClick = onToggleVisibility) {
+                RipplelessIconButton(onClick = onToggleVisibility) {
                     Icon(
                         imageVector = if (visible) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility,
                         contentDescription = if (visible) "隐藏" else "显示"
@@ -825,10 +824,7 @@ fun VaultSearchField(
             modifier = Modifier.padding(horizontal = 6.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            IconButton(
-                onClick = runSearch,
-                modifier = Modifier.size(32.dp)
-            ) {
+            RipplelessIconButton(onClick = runSearch) {
                 Icon(
                     Icons.Outlined.Search,
                     contentDescription = "搜索",
@@ -864,10 +860,7 @@ fun VaultSearchField(
                 }
             )
             if (value.isNotEmpty()) {
-                IconButton(
-                    onClick = { onValueChange("") },
-                    modifier = Modifier.size(32.dp)
-                ) {
+                RipplelessIconButton(onClick = { onValueChange("") }) {
                     Icon(
                         Icons.Outlined.Close,
                         contentDescription = "清空",

@@ -221,9 +221,7 @@ fun VaultContent(
                         }
                         Box {
                             RipplelessIconButton(
-                                onClick = { sortMenu = true },
-                                modifier = Modifier.size(32.dp),
-                                radius = 16.dp
+                                onClick = { sortMenu = true }
                             ) {
                                 Icon(
                                     Icons.AutoMirrored.Outlined.Sort,
@@ -638,9 +636,7 @@ private fun ItemCard(
             }
             if (!selectionMode) {
                 RipplelessIconButton(
-                    onClick = onFavorite,
-                    modifier = Modifier.size(32.dp),
-                    radius = 16.dp
+                    onClick = onFavorite
                 ) {
                     Icon(
                         if (item.favorite) Icons.Outlined.Star else Icons.Outlined.StarBorder,
