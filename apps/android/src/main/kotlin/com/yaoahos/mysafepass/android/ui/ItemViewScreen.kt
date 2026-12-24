@@ -11,7 +11,6 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -101,21 +100,21 @@ private val RowIconTouch = 30.dp
 /**
  * 预览页行内图标按钮：全应用统一的一层按压反馈。
  *
- * 以前这里用裸 `clickable(onClick)`，走的是 M3 全局 `LocalIndication` 的矩形波纹；
- * 而顶栏其它图标用的是 M3 `IconButton`（自带 ripple），两种口径混在一起，
- * 表现为「有的按钮触感反馈不一样」。这里改成与 [RipplelessIconButton] 同一套
- * （`indication = null` + 自绘圆角淡片），只亮一层，与全应用一致。
- * 顶栏按钮本身会换成 [RipplelessIconButton]；这里保留给行内小图标用。
+ * 尺寸严格由调用方 [modifier] 决定，不再叠加 `defaultMinSize(48.dp)`：
+ * 行内预留宽度是 [RowIconTouch]（30dp），叠加 48dp 最小尺寸会把亮片撑到 48dp、
+ * 左右各溢出 9dp，视觉上就是「亮片左侧几乎贴着文字，没有空隙」。
+ * 未指定尺寸时（历史记录弹窗）取 36dp，与 16dp 图标匹配。
+ * 圆角沿用 [RipplelessIconButton] 的 20dp，在方形按钮上自动收敛为圆形淡片。
  */
 @Composable
 private fun FlatIconButton(
     onClick: () -> Unit,
-    modifier: Modifier = Modifier,
+    modifier: Modifier = Modifier.size(36.dp),
     content: @Composable () -> Unit
 ) {
     RipplelessIconButton(
         onClick = onClick,
-        modifier = modifier.defaultMinSize(48.dp, 48.dp),
+        modifier = modifier,
         content = content
     )
 }
@@ -279,25 +278,26 @@ fun ItemViewScreen(viewModel: AppViewModel, state: AppUiState, itemId: String) {
                                 thickness = 1.dp,
                                 color = MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)
                             )
-                            Box(
+                            // 与密码行同一套「左右对称占位 + 居中文字」：
+                            // 按钮完整落在右侧 RowIconTouch 预留区内，长网址被截断时也不会
+                            // 压到按压亮片上（此前用 Box 叠放，文字右边距 32dp 与 30dp 按钮
+                            // 只差 2dp，几乎贴着）。
+                            Row(
                                 modifier = Modifier.fillMaxWidth(),
-                                contentAlignment = Alignment.Center
+                                verticalAlignment = Alignment.CenterVertically
                             ) {
+                                Spacer(Modifier.width(RowIconTouch))
                                 Text(
                                     url,
                                     fontSize = 14.sp,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
                                     textAlign = TextAlign.Center,
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(horizontal = 32.dp)
+                                    modifier = Modifier.weight(1f).padding(horizontal = 8.dp)
                                 )
                                 FlatIconButton(
                                     onClick = { openUrl() },
-                                    modifier = Modifier
-                                        .align(Alignment.CenterEnd)
-                                        .size(RowIconTouch)
+                                    modifier = Modifier.size(RowIconTouch)
                                 ) {
                                     Icon(
                                         Icons.AutoMirrored.Outlined.OpenInNew,
@@ -360,6 +360,7 @@ fun ItemViewScreen(viewModel: AppViewModel, state: AppUiState, itemId: String) {
                                     textAlign = TextAlign.Center,
                                     modifier = Modifier
                                         .weight(1f)
+                                        .padding(horizontal = 8.dp)
                                         .clickable { copyValue(password) }
                                 )
                                 FlatIconButton(
@@ -417,6 +418,10 @@ fun ItemViewScreen(viewModel: AppViewModel, state: AppUiState, itemId: String) {
                     }
                 }
             }
+
+            // 预览卡片带 14dp 阴影，若第一条字段行紧贴卡片下沿，整行按压亮片会与卡片边界重叠。
+            // 留出独立间隔，让亮片完整落在卡片之外。
+            item { Spacer(Modifier.height(12.dp)) }
 
             itemsIndexed(detailFields, key = { _, field -> field.id }) { index, field ->
                 if (index > 0) {
@@ -621,8 +626,11 @@ private fun FieldRow(
     Column(
         modifier = Modifier
             .fillMaxWidth()
+            // 亮片铺满整行、与分隔线齐平；内容左右各内缩 10dp，
+            // 让字段文字与亮片左边缘留出稳定空隙（此前两者直接贴合）。
+            // 卡片与字段列表间已留 12dp 间隔，亮片不会压到预览卡片边界。
             .clickable { if (!isFile) onCopy() }
-            .padding(top = 8.dp, bottom = 7.dp)
+            .padding(start = 10.dp, end = 10.dp, top = 8.dp, bottom = 7.dp)
     ) {
         // 字段名单独一行、不带任何操作图标：图标属于「值」，要和值在同一条水平线上，
         // 放在名字那一行会让人以为是在操作名字（预览时右上一排小按钮贴着字段名，很别扭）。
@@ -641,8 +649,11 @@ private fun FieldRow(
                 overflow = TextOverflow.Ellipsis,
                 color = if (value.isBlank() && !isFile) MaterialTheme.colorScheme.onSurfaceVariant
                 else MaterialTheme.colorScheme.onSurface,
-                // 给右侧图标让位：值再长也只占图标左边的那一段，不会被压到换行之外。
-                modifier = Modifier.weight(1f)
+                // 给右侧图标让位：值再长也只占图标左边的那一段，且留出 8dp 空隙，
+                // 长文本截断时末字符不会贴到右侧图标的按压亮片。
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(end = 8.dp)
             )
             if (isUrl && value.isNotBlank()) {
                 FlatIconButton(onClick = { onOpenUrl(field.value) }, modifier = Modifier.size(RowIconTouch)) {
