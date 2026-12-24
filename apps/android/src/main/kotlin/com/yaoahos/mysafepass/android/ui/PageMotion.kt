@@ -21,11 +21,15 @@ object PageMotion {
     const val DURATION_MS = 300
 
     /**
-     * 底栏切换单独用更短的时长。底栏是平级入口，用户常连续快速点击：
+     * 底栏切换单独用更短的时长。底栏是平级入口，用户常连续快速点击，
      * 300ms 期间状态已切到目标栏、画面还在滑动，重复点击会被「已是当前栏」挡掉，
-     * 主观上就像「卡在上一栏 / 切不过去」。180ms 让画面尽快追上状态。
+     * 主观上就像「卡在上一栏 / 切不过去」。
+     *
+     * 参考 MyFileBox 的实测结论：180ms 虽然追得上状态，但体感偏「傻快」；
+     * 240ms 比页面转场 300ms 轻快，又保留了平级切换的从容，
+     * 同时仍把状态与画面的不同步窗口压在可控范围。
      */
-    const val TAB_DURATION_MS = 180
+    const val TAB_DURATION_MS = 240
 
     val Easing = FastOutSlowInEasing
 
