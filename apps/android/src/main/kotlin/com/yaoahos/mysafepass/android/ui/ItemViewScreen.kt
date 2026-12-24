@@ -728,20 +728,19 @@ private fun FieldRow(
                 strength.score == 2 -> "一般"
                 else -> "弱的"
             }
+            // 复用顶部提示条的深浅双色口径，避免深色主题下出现浅底亮块。
+            val (badgeBg, badgeFg) = (if (strong) NoticeStyle.SUCCESS else NoticeStyle.WARNING).themed()
             Row(
                 modifier = Modifier
                     .padding(top = 4.dp)
-                    .background(
-                        if (strong) Color(0xFFDDF7E5) else Color(0xFFFFE8D6),
-                        RoundedCornerShape(50)
-                    )
+                    .background(badgeBg, RoundedCornerShape(50))
                     .padding(horizontal = 8.dp, vertical = 2.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Icon(
                     Icons.Outlined.CheckCircle,
                     contentDescription = null,
-                    tint = if (strong) Color(0xFF1D9A57) else Color(0xFFC77700),
+                    tint = badgeFg,
                     modifier = Modifier.size(12.dp)
                 )
                 Spacer(Modifier.width(3.dp))
@@ -749,7 +748,7 @@ private fun FieldRow(
                     text,
                     fontSize = 10.sp,
                     fontWeight = FontWeight.Medium,
-                    color = if (strong) Color(0xFF1D9A57) else Color(0xFFC77700)
+                    color = badgeFg
                 )
             }
         }
