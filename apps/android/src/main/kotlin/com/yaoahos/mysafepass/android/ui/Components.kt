@@ -6,6 +6,8 @@ import android.util.LruCache
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
@@ -50,7 +52,6 @@ import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material.icons.outlined.VpnKey
 import androidx.compose.material.icons.outlined.WarningAmber
 import androidx.compose.material.icons.outlined.WorkOutline
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -72,6 +73,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -127,6 +129,12 @@ import java.util.Locale
 fun SectionCard(
     title: String? = null,
     modifier: Modifier = Modifier,
+    /**
+     * 整行设置项铺满卡片宽度（口径对齐 MyFileBox 的设置卡片）：
+     * 卡片内容区不留水平内边距，按压亮片覆盖整行、贴到卡片两侧，
+     * 圆角与卡片一致；文字由各行自身水平内缩 14dp 与亮片留白。
+     */
+    edgeToEdge: Boolean = false,
     content: @Composable ColumnScope.() -> Unit
 ) {
     Card(
@@ -135,17 +143,27 @@ fun SectionCard(
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
-        Column(modifier = Modifier.padding(16.dp)) {
+        Column(modifier = if (edgeToEdge) Modifier else Modifier.padding(16.dp)) {
             if (title != null) {
                 Text(
                     text = title,
                     style = MaterialTheme.typography.titleSmall,
                     color = MaterialTheme.colorScheme.primary,
-                    fontWeight = FontWeight.SemiBold
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = if (edgeToEdge) {
+                        Modifier.padding(start = 14.dp, top = 14.dp, end = 14.dp)
+                    } else Modifier
                 )
-                Spacer(Modifier.height(10.dp))
+                Spacer(Modifier.height(if (edgeToEdge) 6.dp else 10.dp))
             }
-            content()
+            if (edgeToEdge) {
+                // 亮片圆角与卡片 20dp 严格一致，贴住卡片两侧与四角。
+                CompositionLocalProvider(LocalIndication provides pressIndication(radius = 20.dp)) {
+                    content()
+                }
+            } else {
+                content()
+            }
         }
     }
 }
@@ -190,7 +208,7 @@ fun SettingRow(
         modifier = Modifier
             .fillMaxWidth()
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
-            .padding(vertical = 10.dp),
+            .padding(horizontal = 14.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(modifier = Modifier.weight(1f)) {
@@ -501,12 +519,13 @@ fun InputDialog(
             // 键盘弹出时窗口可用高度本身会缩小，这里读的 maxHeight 随之变化，按钮不会被挤出屏幕。
             val maxDialogHeight = maxHeight * 0.8f
             Surface(
-                shape = RoundedCornerShape(22.dp),
-                color = MaterialTheme.colorScheme.surface,
+                shape = AppDialogShape,
+                color = dialogContainerColor(),
                 modifier = modifier
                     .padding(horizontal = 22.dp)
                     .fillMaxWidth()
                     .heightIn(max = maxDialogHeight)
+                    .border(1.dp, dialogOutlineColor(), AppDialogShape)
             ) {
                 Column(
                     Modifier
@@ -754,7 +773,7 @@ fun SafeSidebar(
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(10.dp))
                     .clickable(onClick = onAppNameClick)
-                    .padding(vertical = 8.dp)
+                    .padding(horizontal = 12.dp, vertical = 8.dp)
             )
         }
     }

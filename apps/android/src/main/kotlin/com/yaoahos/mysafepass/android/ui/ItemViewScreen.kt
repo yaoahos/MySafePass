@@ -44,7 +44,6 @@ import androidx.compose.material.icons.outlined.Star
 import androidx.compose.material.icons.outlined.StarBorder
 import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material.icons.outlined.VisibilityOff
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
@@ -360,8 +359,8 @@ fun ItemViewScreen(viewModel: AppViewModel, state: AppUiState, itemId: String) {
                                     textAlign = TextAlign.Center,
                                     modifier = Modifier
                                         .weight(1f)
-                                        .padding(horizontal = 8.dp)
                                         .clickable { copyValue(password) }
+                                        .padding(horizontal = 8.dp)
                                 )
                                 FlatIconButton(
                                     onClick = { showPassword = !showPassword },
@@ -626,11 +625,11 @@ private fun FieldRow(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            // 亮片铺满整行、与分隔线齐平；内容左右各内缩 10dp，
+            // 亮片铺满整行、与分隔线齐平；内容左右各内缩 12dp，
             // 让字段文字与亮片左边缘留出稳定空隙（此前两者直接贴合）。
             // 卡片与字段列表间已留 12dp 间隔，亮片不会压到预览卡片边界。
             .clickable { if (!isFile) onCopy() }
-            .padding(start = 10.dp, end = 10.dp, top = 8.dp, bottom = 7.dp)
+            .padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 7.dp)
     ) {
         // 字段名单独一行、不带任何操作图标：图标属于「值」，要和值在同一条水平线上，
         // 放在名字那一行会让人以为是在操作名字（预览时右上一排小按钮贴着字段名，很别扭）。
@@ -784,7 +783,7 @@ private fun ItemLabelDialog(
                                 .clickable {
                                     picked = if (label.id in picked) picked - label.id else picked + label.id
                                 }
-                                .padding(vertical = 4.dp),
+                                .padding(horizontal = 12.dp, vertical = 4.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             SelectionMark(selected = label.id in picked)

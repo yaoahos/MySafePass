@@ -24,7 +24,6 @@ import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Security
 import androidx.compose.material.icons.outlined.Warning
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -280,13 +279,13 @@ private fun IssueSection(
     items: List<VaultItem>,
     onClick: (String) -> Unit
 ) {
-    SectionCard(title = title) {
+    SectionCard(title = title, edgeToEdge = true) {
         items.take(20).forEach { item ->
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clickable { onClick(item.id) }
-                    .padding(vertical = 8.dp),
+                    .padding(horizontal = 14.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Icon(

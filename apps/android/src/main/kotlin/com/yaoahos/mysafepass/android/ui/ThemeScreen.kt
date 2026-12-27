@@ -370,7 +370,7 @@ fun ThemeScreen(viewModel: AppViewModel, state: AppUiState) {
                             .clickable {
                                 viewModel.setAccentAdjustEnabled(!settings.accentAdjustEnabled)
                             }
-                            .padding(vertical = 6.dp),
+                            .padding(horizontal = 12.dp, vertical = 6.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Icon(

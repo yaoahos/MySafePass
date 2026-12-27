@@ -124,7 +124,8 @@ fun BackupsScreen(viewModel: AppViewModel, state: AppUiState) {
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clickable { restoreTarget = backup },
+                                .clickable { restoreTarget = backup }
+                                .padding(horizontal = 12.dp, vertical = 10.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Icon(Icons.Outlined.Restore, contentDescription = null)

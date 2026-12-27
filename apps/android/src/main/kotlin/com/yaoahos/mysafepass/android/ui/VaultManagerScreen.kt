@@ -19,7 +19,6 @@ import androidx.compose.material.icons.outlined.Cloud
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.outlined.Lock
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -96,7 +95,8 @@ fun VaultManagerScreen(viewModel: AppViewModel, state: AppUiState) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clickable { viewModel.selectVault(meta) },
+                            .clickable { viewModel.selectVault(meta) }
+                            .padding(horizontal = 12.dp, vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Icon(
@@ -151,7 +151,8 @@ fun VaultManagerScreen(viewModel: AppViewModel, state: AppUiState) {
                                     switchPassword = ""
                                     switchError = false
                                     switchVisible = false
-                                },
+                                }
+                                .padding(horizontal = 12.dp, vertical = 10.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Icon(Icons.Outlined.Cloud, contentDescription = null)

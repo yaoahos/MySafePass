@@ -62,7 +62,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -557,19 +556,9 @@ private fun ItemCard(
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 9.dp, vertical = 6.dp),
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            if (selectionMode) {
-                Box(
-                    modifier = Modifier
-                        .size(32.dp)
-                        .clickable(onClick = onToggleSelection),
-                    contentAlignment = Alignment.Center
-                ) {
-                    SelectionMark(selected = selected, size = 20.dp)
-                }
-            }
             ItemIcon(item = item, size = 36.dp, corner = 10.dp, load = loadIcon)
             Spacer(Modifier.width(10.dp))
             Column(
@@ -634,7 +623,16 @@ private fun ItemCard(
                     Spacer(Modifier.height(13.dp))
                 }
             }
-            if (!selectionMode) {
+            if (selectionMode) {
+                Box(
+                    modifier = Modifier
+                        .size(32.dp)
+                        .clickable(onClick = onToggleSelection),
+                    contentAlignment = Alignment.Center
+                ) {
+                    SelectionMark(selected = selected, size = 20.dp)
+                }
+            } else {
                 RipplelessIconButton(
                     onClick = onFavorite
                 ) {
@@ -681,7 +679,7 @@ internal fun BulkLabelDialog(
                                         checked + label.id
                                     }
                                 }
-                                .padding(vertical = 2.dp),
+                                .padding(horizontal = 12.dp, vertical = 2.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             SelectionMark(selected = label.id in checked)

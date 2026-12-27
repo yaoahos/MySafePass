@@ -94,7 +94,7 @@ fun TrashScreen(viewModel: AppViewModel, state: AppUiState) {
                         modifier = Modifier
                             .fillMaxWidth()
                             .clickable { viewModel.navigate(Screen.ViewItem(item.id)) }
-                            .padding(vertical = 11.dp),
+                            .padding(horizontal = 12.dp, vertical = 11.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         ItemIcon(item = item, size = 42.dp, corner = 12.dp)
