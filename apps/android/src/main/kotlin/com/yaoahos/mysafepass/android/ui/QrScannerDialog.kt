@@ -377,9 +377,8 @@ private class QrAnalyzer(
             ) ?: return
             handled = true
             onDecoded(text)
-        } catch (e: Exception) {
-            // 单帧解码失败是常态（对焦中、角度偏），记一次日志后丢给下一帧。
-            Log.d(TAG, "解码失败：${e.message}")
+        } catch (_: Exception) {
+            // 单帧解码失败是常态（对焦中、角度偏），直接丢给下一帧。
         } finally {
             image.close()
         }

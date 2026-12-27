@@ -37,7 +37,7 @@ object ApkInstaller {
             context.startActivity(intent)
         }.onFailure {
             // 常见原因是没有安装器应用、文件被系统清掉、或 FileProvider 路径对不上。
-            android.util.Log.w("ApkInstaller", "启动系统安装器失败：${file.absolutePath}", it)
+            android.util.Log.w("ApkInstaller", "启动系统安装器失败", it)
         }
     }
 }

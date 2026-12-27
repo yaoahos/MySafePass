@@ -52,7 +52,6 @@ internal object WallpaperColorBus {
         val argb = colors?.let { runCatching { it.primaryColor.toArgb() }.getOrNull() }
         val next = if (argb != null && isUsableSeed(argb)) Color(argb) else wallpaperSeedColor(context)
         _seed.value = next
-        Log.d(TAG, "壁纸色变化 #%06X".format((next?.toArgb() ?: 0) and 0xFFFFFF))
     }
 
     fun refresh(context: Context) {
@@ -76,10 +75,7 @@ internal fun wallpaperSeedColor(context: Context): Color? {
     return try {
         val colors = WallpaperManager.getInstance(context)
             .getWallpaperColors(WallpaperManager.FLAG_SYSTEM)
-        if (colors == null) {
-            Log.d(TAG, "壁纸色缓存为空，回落系统方案")
-            return null
-        }
+        if (colors == null) return null
         // 只取 primaryColor 会踩坑：部分 ROM（实测 HyperOS / Android 17 组合）
         // 三个候选里只有 secondary / tertiary 是真实色，primary 直接给 #000000，
         // 黑色进 HSL 后饱和度恒为 0，整屏就被推成灰的。
@@ -92,20 +88,11 @@ internal fun wallpaperSeedColor(context: Context): Color? {
             runCatching { color?.toArgb() }.getOrNull()?.let { tag to it }
         }
         val usable = candidates.filter { (_, argb) -> isUsableSeed(argb) }
-        if (usable.isEmpty()) {
-            Log.d(
-                TAG,
-                "壁纸候选色都不可用（${
-                    candidates.joinToString { "%s=#%06X".format(it.first, it.second and 0xFFFFFF) }
-                }），回落系统方案"
-            )
-            return null
-        }
+        if (usable.isEmpty()) return null
         val best = usable.maxByOrNull { (_, argb) -> seedScore(argb) } ?: return null
-        Log.d(TAG, "壁纸种子色 #%06X（来自 %s）".format(best.second and 0xFFFFFF, best.first))
         Color(best.second)
     } catch (t: Throwable) {
-        Log.w(TAG, "读取壁纸色失败：${t.javaClass.simpleName}: ${t.message}")
+        Log.w(TAG, "读取壁纸色失败：${t.javaClass.simpleName}")
         null
     }
 }
