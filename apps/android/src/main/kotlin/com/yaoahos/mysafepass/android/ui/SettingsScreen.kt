@@ -6,10 +6,7 @@ import android.os.Build
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -20,7 +17,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Backup
@@ -31,9 +27,6 @@ import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Password
 import androidx.compose.material.icons.outlined.Upload
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -41,7 +34,6 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -54,7 +46,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.yaoahos.mysafepass.android.MainActivity
@@ -79,7 +70,7 @@ fun SettingsScreen(viewModel: AppViewModel, state: AppUiState, activity: MainAct
     var showRename by remember { mutableStateOf(false) }
     var showAutoLock by remember { mutableStateOf(false) }
     var showBackupInterval by remember { mutableStateOf(false) }
-    var showDefaultLabelMenu by remember { mutableStateOf(false) }
+    var showDefaultLabelDialog by remember { mutableStateOf(false) }
     var pendingImportVault by remember { mutableStateOf<android.net.Uri?>(null) }
     var pendingBackupDays by remember { mutableStateOf(0) }
     val context = LocalContext.current
@@ -147,7 +138,7 @@ fun SettingsScreen(viewModel: AppViewModel, state: AppUiState, activity: MainAct
                                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            SectionCard(title = "安全") {
+            SectionCard(title = "安全", edgeToEdge = true) {
                 SettingRow(
                     title = "自动锁定",
                     subtitle = autoLockLabel(state.settings.autoLockSeconds),
@@ -244,7 +235,7 @@ fun SettingsScreen(viewModel: AppViewModel, state: AppUiState, activity: MainAct
                 )
             }
 
-            SectionCard(title = "同步与备份") {
+            SectionCard(title = "同步与备份", edgeToEdge = true) {
                 SettingRow(
                     title = "WebDAV 同步",
                     subtitle = if (state.webDav.isConfigured()) {
@@ -273,7 +264,7 @@ fun SettingsScreen(viewModel: AppViewModel, state: AppUiState, activity: MainAct
                 )
             }
 
-            SectionCard(title = "密码库") {
+            SectionCard(title = "密码库", edgeToEdge = true) {
                 SettingRow(
                     title = "密码库管理",
                     subtitle = "新建、切换、重命名或删除",
@@ -287,39 +278,16 @@ fun SettingsScreen(viewModel: AppViewModel, state: AppUiState, activity: MainAct
                 )
             }
 
-            SectionCard(title = "显示与搜索") {
+            SectionCard(title = "显示与搜索", edgeToEdge = true) {
                 val labels = state.activeVault?.labels.orEmpty()
                     .sortedWith(TitleOrder.labelComparator())
                 val defaultName = labels.firstOrNull { it.id == state.settings.defaultLabelId }?.name
                     ?: "全部条目"
-                Box {
-                    SettingRow(
-                        title = "默认展示",
-                        subtitle = defaultName,
-                        onClick = { showDefaultLabelMenu = true }
-                    )
-                    DropdownMenu(
-                        expanded = showDefaultLabelMenu,
-                        onDismissRequest = { showDefaultLabelMenu = false }
-                    ) {
-                        DropdownMenuItem(
-                            text = { Text("全部条目") },
-                            onClick = {
-                                showDefaultLabelMenu = false
-                                viewModel.setDefaultLabel(null)
-                            }
-                        )
-                        labels.forEach { label ->
-                            DropdownMenuItem(
-                                text = { Text(label.name) },
-                                onClick = {
-                                    showDefaultLabelMenu = false
-                                    viewModel.setDefaultLabel(label.id)
-                                }
-                            )
-                        }
-                    }
-                }
+                SettingRow(
+                    title = "默认展示",
+                    subtitle = defaultName,
+                    onClick = { showDefaultLabelDialog = true }
+                )
                 SettingRow(
                     title = "搜索密码",
                     subtitle = "允许搜索框匹配密码字段内容",
@@ -332,7 +300,7 @@ fun SettingsScreen(viewModel: AppViewModel, state: AppUiState, activity: MainAct
                 )
             }
 
-            SectionCard(title = "导入与导出") {
+            SectionCard(title = "导入与导出", edgeToEdge = true) {
                 SettingRow(
                     title = "导入 JSON / CSV / XML",
                     subtitle = "支持 .json / .csv / .xml / .txt；XML 兼容原版密码库导出",
@@ -371,7 +339,7 @@ fun SettingsScreen(viewModel: AppViewModel, state: AppUiState, activity: MainAct
                 )
             }
 
-            SectionCard(title = "其他") {
+            SectionCard(title = "其他", edgeToEdge = true) {
                 SettingRow(
                     title = "关于",
                     subtitle = "版本、技术栈与功能范围",
@@ -403,6 +371,20 @@ fun SettingsScreen(viewModel: AppViewModel, state: AppUiState, activity: MainAct
                 pendingPlainExport = null
                 action()
             }
+        )
+    }
+
+    if (showDefaultLabelDialog) {
+        val labels = state.activeVault?.labels.orEmpty()
+            .sortedWith(TitleOrder.labelComparator())
+        val options: List<Pair<String?, String>> =
+            listOf(null to "全部条目") + labels.map { label -> label.id to label.name }
+        OptionDialog(
+            title = "默认展示",
+            options = options,
+            selected = state.settings.defaultLabelId,
+            onDismiss = { showDefaultLabelDialog = false },
+            onSelect = viewModel::setDefaultLabel
         )
     }
 
@@ -480,32 +462,28 @@ fun SettingsScreen(viewModel: AppViewModel, state: AppUiState, activity: MainAct
     }
 }
 
+/** 单选弹窗：点选即生效，右侧以主题色对勾标识当前项，不设确定/取消按钮。 */
 @Composable
-private fun OptionDialog(
+private fun <T> OptionDialog(
     title: String,
-    options: List<Pair<Int, String>>,
-    selected: Int,
+    options: List<Pair<T, String>>,
+    selected: T,
     onDismiss: () -> Unit,
-    onSelect: (Int) -> Unit
+    onSelect: (T) -> Unit
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 options.forEach { (value, label) ->
                     val active = value == selected
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .background(
-                                if (active) selectedRowBackground()
-                                else Color.Transparent,
-                                RoundedCornerShape(12.dp)
-                            )
-                            .clickable { onSelect(value) }
-                            .padding(horizontal = 10.dp, vertical = 11.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                    SelectionDialogRow(
+                        selected = active,
+                        onClick = {
+                            onSelect(value)
+                            onDismiss()
+                        }
                     ) {
                         Text(
                             label,
@@ -519,9 +497,7 @@ private fun OptionDialog(
                 }
             }
         },
-        confirmButton = {
-            DialogTextButton(text = "关闭", neutral = true, onClick = onDismiss)
-        }
+        confirmButton = {}
     )
 }
 

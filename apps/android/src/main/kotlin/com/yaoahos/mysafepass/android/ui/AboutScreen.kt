@@ -43,6 +43,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.yaoahos.mysafepass.android.BuildConfig
 import com.yaoahos.mysafepass.android.R
+import com.yaoahos.mysafepass.android.update.UpdateChannel
 
 /** 项目开源地址：点击"关于"页中间的标题即可跳转。 */
 private const val PROJECT_URL = "https://github.com/yaoahos/MySafePass"
@@ -52,6 +53,8 @@ private const val PROJECT_URL = "https://github.com/yaoahos/MySafePass"
 fun AboutScreen(viewModel: AppViewModel, state: AppUiState) {
     val uriHandler = LocalUriHandler.current
     var showLicenses by remember { mutableStateOf(false) }
+    var showChannelDialog by remember { mutableStateOf(false) }
+    val channel = UpdateChannel.fromKey(state.settings.updateChannel)
     val openRepo: () -> Unit = {
         runCatching { uriHandler.openUri(PROJECT_URL) }
     }
@@ -141,12 +144,13 @@ fun AboutScreen(viewModel: AppViewModel, state: AppUiState) {
                 )
             }
 
-            SectionCard(title = "开源致谢") {
+            SectionCard(title = "开源致谢", edgeToEdge = true) {
                 Text(
                     "本项目使用 Kotlin、Jetpack Compose、AndroidX、Ktor、OkHttp、ZXing、Bouncy Castle 等开源项目，" +
                         "各自遵循其仓库中的开源许可证。安装包内附组件清单与许可全文，可离线查看。",
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 16.dp)
                 )
                 Spacer(Modifier.height(4.dp))
                 // 参考 MyPurePlayer：外部链接列表收拢为单一「查看完整许可」入口，
@@ -155,7 +159,7 @@ fun AboutScreen(viewModel: AppViewModel, state: AppUiState) {
                     modifier = Modifier
                         .fillMaxWidth()
                         .clickable { showLicenses = true }
-                        .padding(vertical = 3.dp),
+                        .padding(horizontal = 14.dp, vertical = 3.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
@@ -182,14 +186,10 @@ fun AboutScreen(viewModel: AppViewModel, state: AppUiState) {
                 )
             }
 
-            SectionCard(title = "更新") {
+            SectionCard(title = "更新", edgeToEdge = true) {
                 SettingRow(
                     title = "启动时检查更新",
-                    subtitle = if (state.settings.checkUpdatesOnLaunch) {
-                        "每次启动后台检查一次，只在有新版本时提示"
-                    } else {
-                        "已关闭，可随时手动检查"
-                    },
+                    subtitle = "每次冷启动自动检查一次",
                     onClick = { viewModel.setCheckUpdatesOnLaunch(!state.settings.checkUpdatesOnLaunch) },
                     trailing = {
                         Switch(
@@ -199,12 +199,18 @@ fun AboutScreen(viewModel: AppViewModel, state: AppUiState) {
                     }
                 )
                 SettingRow(
+                    title = "更新渠道",
+                    subtitle = channel.label,
+                    onClick = { showChannelDialog = true },
+                    trailing = { Icon(Icons.Outlined.ChevronRight, contentDescription = null) }
+                )
+                SettingRow(
                     title = "检查更新",
                     subtitle = when {
                         state.updateChecking -> "正在检查…"
                         state.updateDownloading -> "正在下载新版本：${state.updateProgress.coerceIn(0, 100)}%"
                         state.updateInfo != null -> "发现新版本 v${state.updateInfo.version}"
-                        else -> "从 GitHub Releases 获取最新版本"
+                        else -> "当前版本 ${BuildConfig.VERSION_NAME}"
                     },
                     onClick = { viewModel.checkForUpdates() },
                     trailing = {
@@ -233,6 +239,46 @@ fun AboutScreen(viewModel: AppViewModel, state: AppUiState) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
+    }
+    if (showChannelDialog) {
+        val current = UpdateChannel.fromKey(state.settings.updateChannel)
+        AlertDialog(
+            onDismissRequest = { showChannelDialog = false },
+            title = { Text("更新渠道") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    UpdateChannel.entries.forEach { option ->
+                        val active = option == current
+                        SelectionDialogRow(
+                            selected = active,
+                            onClick = {
+                                if (option != current) viewModel.setUpdateChannel(option.key)
+                                showChannelDialog = false
+                            }
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    option.label,
+                                    fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
+                                    color = if (active) MaterialTheme.colorScheme.primary
+                                    else MaterialTheme.colorScheme.onSurface
+                                )
+                                Text(
+                                    when (option) {
+                                        UpdateChannel.GITEE -> "国内直连，默认"
+                                        UpdateChannel.GITHUB -> "GitHub Releases"
+                                    },
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            if (active) SelectedCheck(size = 18.dp)
+                        }
+                    }
+                }
+            },
+            confirmButton = {}
+        )
     }
     if (showLicenses) {
         LicenseNoticesDialog(onDismiss = { showLicenses = false })

@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
@@ -35,58 +34,65 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 /**
- * 多选勾标记：主题色实心圆 + 实心勾（参照 MyFileBox）。
- *
- * 不用 `Icons.Filled.CheckCircle` 直接 tint：那个图标的勾是镂空的，底下的
- * 图标/颜色会透出来，看起来像被遮掉一块。
+ * 单选弹窗选项的选中标记：主题色实心对勾，不套圆形底。
  */
 @Composable
 fun SelectedCheck(
     modifier: Modifier = Modifier,
     size: Dp = 20.dp
 ) {
-    val primary = MaterialTheme.colorScheme.primary
-    val surface = MaterialTheme.colorScheme.surface
-    val checkColor = if (primary.luminance() > 0.55f) Color(0xFF101828) else Color.White
-    Box(
-        modifier
-            .size(size)
-            .clip(CircleShape)
-            .background(primary)
-            .border(1.5.dp, surface, CircleShape),
-        contentAlignment = Alignment.Center
-    ) {
-        Icon(
-            Icons.Filled.Check,
-            contentDescription = "已选择",
-            tint = checkColor,
-            modifier = Modifier.size(size * 0.66f)
-        )
-    }
+    Icon(
+        Icons.Filled.Check,
+        contentDescription = "已选择",
+        tint = MaterialTheme.colorScheme.primary,
+        modifier = modifier.size(size)
+    )
 }
 
-/** 未选中时的空心位置占位：与 [SelectedCheck] 同尺寸，切换时行不抖动。 */
+private val SelectBoxShape = RoundedCornerShape(5.dp)
+
+/** 多选方框未选中态：与 [SelectedCheck] 同尺寸占位，切换时行不抖动。 */
 @Composable
-fun UnselectedCheck(
+private fun UnselectedCheck(
     modifier: Modifier = Modifier,
     size: Dp = 20.dp
 ) {
     Box(
         modifier
             .size(size)
-            .clip(CircleShape)
-            .border(1.5.dp, softControlOutlineColor(), CircleShape)
+            .clip(SelectBoxShape)
+            .border(1.5.dp, softControlOutlineColor(), SelectBoxShape)
     )
 }
 
-/** 多选标记：选中画实心勾，未选中画同尺寸空心圈。 */
+/** 多选方框标记：选中为主题色实心方框 + 反色勾，未选中为同尺寸空心方框。 */
 @Composable
 fun SelectionMark(
     selected: Boolean,
     modifier: Modifier = Modifier,
     size: Dp = 20.dp
 ) {
-    if (selected) SelectedCheck(modifier, size) else UnselectedCheck(modifier, size)
+    if (!selected) {
+        UnselectedCheck(modifier, size)
+        return
+    }
+    val primary = MaterialTheme.colorScheme.primary
+    val checkColor = if (primary.luminance() > 0.55f) Color(0xFF101828) else Color.White
+    Box(
+        modifier
+            .size(size)
+            .clip(SelectBoxShape)
+            .background(primary)
+            .border(1.5.dp, primary, SelectBoxShape),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(
+            Icons.Filled.Check,
+            contentDescription = "已选择",
+            tint = checkColor,
+            modifier = Modifier.size(size * 0.72f)
+        )
+    }
 }
 
 /**
@@ -179,8 +185,10 @@ fun DialogTextButton(
             outlineSemantic = null
         }
         neutral -> {
-            container = dialogButtonContainer().copy(alpha = 0.62f)
-            content = scheme.onSurfaceVariant
+            // 取消 / 关闭 / 稍后是可用的常规次要操作，不再叠 alpha 与 onSurfaceVariant 灰字，
+            // 否则看起来像被置灰；与推荐主按钮的区分仅靠「描边淡底 vs 主色填充」。
+            container = dialogButtonContainer()
+            content = scheme.onSurface
             outlineSemantic = scheme.primary
         }
         else -> {

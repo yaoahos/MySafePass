@@ -4,8 +4,8 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -39,7 +39,6 @@ import androidx.compose.material.icons.automirrored.outlined.HelpOutline
 import androidx.compose.material.icons.automirrored.outlined.Label
 import androidx.compose.material.icons.outlined.PushPin
 import androidx.compose.material.icons.outlined.RadioButtonUnchecked
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.HorizontalDivider
@@ -206,13 +205,9 @@ fun LabelManagerScreen(
                                     selectedIds = setOf(label.id)
                                 }
                             )
-                            .padding(vertical = 14.dp),
+                            .padding(horizontal = 12.dp, vertical = 14.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        if (selectionMode) {
-                            SelectionMark(selected = label.id in selectedIds, size = 20.dp)
-                            Spacer(Modifier.width(10.dp))
-                        }
                         LabelGlyph(
                             color = labelColor(label.color),
                             size = 22.dp
@@ -230,6 +225,10 @@ fun LabelManagerScreen(
                             fontSize = 15.sp,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
+                        if (selectionMode) {
+                            Spacer(Modifier.width(10.dp))
+                            SelectionMark(selected = label.id in selectedIds, size = 20.dp)
+                        }
                     }
                     HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f))
                 }
@@ -454,6 +453,7 @@ internal fun LabelEditDialog(
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun LabelColorPickerDialog(
     selected: Int,
@@ -461,15 +461,15 @@ internal fun LabelColorPickerDialog(
     onDismiss: () -> Unit
 ) {
     var customHex by remember { mutableStateOf("") }
-    var invalid by remember { mutableStateOf(false) }
     Dialog(onDismissRequest = onDismiss) {
         Surface(
-            modifier = Modifier.width(360.dp),
-            shape = RoundedCornerShape(26.dp),
-            color = MaterialTheme.colorScheme.surface,
-            tonalElevation = 2.dp
+            modifier = Modifier
+                .width(360.dp)
+                .border(1.dp, dialogOutlineColor(), AppDialogShape),
+            shape = AppDialogShape,
+            color = dialogContainerColor()
         ) {
-            Column(modifier = Modifier.padding(start = 22.dp, end = 22.dp, top = 22.dp, bottom = 10.dp).imePadding()) {
+            Column(modifier = Modifier.padding(22.dp).imePadding()) {
                 Text("选择颜色", fontSize = 24.sp, fontWeight = FontWeight.ExtraBold)
                 Spacer(Modifier.height(18.dp))
                 LazyVerticalGrid(
@@ -479,6 +479,7 @@ internal fun LabelColorPickerDialog(
                     verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
                     gridItems(labelPalette) { value ->
+                        val interaction = remember { MutableInteractionSource() }
                         Box(
                             modifier = Modifier
                                 .size(42.dp)
@@ -490,7 +491,13 @@ internal fun LabelColorPickerDialog(
                                     if (value == selected) Color(value) else Color.Transparent,
                                     CircleShape
                                 )
-                                .clickable { onSelect(value) },
+                                .pressFeedback(interaction, radius = 21.dp)
+                                .combinedClickable(
+                                    interactionSource = interaction,
+                                    indication = null,
+                                    onLongClick = {},
+                                    onClick = { onSelect(value) }
+                                ),
                             contentAlignment = Alignment.Center
                         ) {
                             LabelGlyph(color = Color(value), size = 27.dp)
@@ -505,7 +512,8 @@ internal fun LabelColorPickerDialog(
                 )
                 Spacer(Modifier.height(6.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    val preview = parseLabelHex(customHex) ?: selected
+                    val custom = parseLabelHex(customHex)
+                    val preview = custom ?: selected
                     Box(
                         modifier = Modifier
                             .size(42.dp)
@@ -518,28 +526,18 @@ internal fun LabelColorPickerDialog(
                     Spacer(Modifier.width(12.dp))
                     OutlinedTextField(
                         value = customHex,
-                        onValueChange = {
-                            customHex = it.take(7)
-                            invalid = false
-                        },
+                        onValueChange = { customHex = it.take(7) },
                         placeholder = { Text("#2563EB") },
                         singleLine = true,
-                        isError = invalid,
                         shape = RoundedCornerShape(12.dp),
                         modifier = Modifier.weight(1f)
                     )
                     Spacer(Modifier.width(8.dp))
                     DialogTextButton(
                         text = "应用",
-                        recommended = true,
-                        onClick = {
-                            val parsed = parseLabelHex(customHex)
-                            if (parsed == null) invalid = true else onSelect(parsed)
-                        }
+                        enabled = custom != null,
+                        onClick = { custom?.let(onSelect) }
                     )
-                }
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                    DialogTextButton(text = "取消", neutral = true, onClick = onDismiss)
                 }
             }
         }
