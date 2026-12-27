@@ -38,7 +38,9 @@ data class AppSettings(
     /** 自动拉取云端更新的间隔（秒，0 = 关闭）。只做 HEAD 比对 Last-Modified，云上没有变化时不会整库下载。 */
     val pullIntervalSeconds: Int = 60,
     /** 每次启动时是否自动检查更新（静默检查，有新版本才提示）。 */
-    val checkUpdatesOnLaunch: Boolean = true
+    val checkUpdatesOnLaunch: Boolean = true,
+    /** 更新渠道：Gitee 国内直连（默认），GitHub 备用，失败自动回退。 */
+    val updateChannel: String = "gitee"
 )
 
 class SettingsStore(context: Context) {

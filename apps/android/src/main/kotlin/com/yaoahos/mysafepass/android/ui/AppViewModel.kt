@@ -12,6 +12,7 @@ import com.yaoahos.mysafepass.android.data.BackupEntry
 import com.yaoahos.mysafepass.android.security.BiometricHelper
 import com.yaoahos.mysafepass.android.update.BadPayloadException
 import com.yaoahos.mysafepass.android.update.GitHubUpdater
+import com.yaoahos.mysafepass.android.update.UpdateChannel
 import com.yaoahos.mysafepass.android.update.NoReleaseException
 import com.yaoahos.mysafepass.android.update.RateLimitedException
 import com.yaoahos.mysafepass.android.update.UpdateDownloadException
@@ -152,7 +153,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                 lastError = result.exceptionOrNull()
                 android.util.Log.w(
                     INIT_LOG_TAG,
-                    "初始化第 ${attempt + 1} 次失败：${lastError?.message}",
+                    "初始化第 ${attempt + 1} 次失败",
                     lastError
                 )
                 delay(300L * (attempt + 1))
@@ -1061,6 +1062,8 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     fun setSearchPasswords(value: Boolean) = updateSettings { it.copy(searchPasswords = value) }
 
     fun setCheckUpdatesOnLaunch(value: Boolean) = updateSettings { it.copy(checkUpdatesOnLaunch = value) }
+    fun setUpdateChannel(value: String) =
+        updateSettings { it.copy(updateChannel = UpdateChannel.fromKey(value).key) }
     fun setDefaultLabel(id: String?) {
         updateSettings { it.copy(defaultLabelId = id) }
         val exists = id != null && _state.value.activeVault?.labels?.any { it.id == id } == true
@@ -2139,7 +2142,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     // ---------------------------------------------------------------- 检查更新
 
-    /** 查询 GitHub 上最新的正式发布；[showDialog] 为 true 且发现新版本时弹出更新对话框。 */
+    /** 按所选渠道查询最新正式发布；首选渠道失败自动回退另一渠道。 */
     fun checkForUpdates(showDialog: Boolean = true, quiet: Boolean = false) {
         if (_state.value.updateChecking) return
         // 正在下载或等待安装时再查会重复弹“新版本”，而且此时点“更新”也没有响应。
@@ -2162,9 +2165,10 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch(Dispatchers.IO) {
             try {
                 // 只取最新一版：检查更新不需要整页列表，省流量也省限流配额。
-                val latest = GitHubUpdater.fetchLatest()
-                val notes = GitHubUpdater.releaseNotes(listOf(latest), limit = MAX_CHANGELOG_VERSIONS)
-                val info = GitHubUpdater.toUpdateInfo(latest)
+                val channel = UpdateChannel.fromKey(_state.value.settings.updateChannel)
+                val checked = GitHubUpdater.fetchLatest(channel)
+                val notes = GitHubUpdater.releaseNotes(listOf(checked.release), limit = MAX_CHANGELOG_VERSIONS)
+                val info = GitHubUpdater.toUpdateInfo(checked.release, checked.channel)
                 val current = BuildConfig.VERSION_NAME
                 val newer = GitHubUpdater.isNewer(info.version, current) && info.apkUrl.isNotBlank()
                 _state.update {
@@ -2180,12 +2184,12 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                     if (showDialog) return@launch
                     showMessage("发现新版本 v${info.version}")
                 } else if (!quiet) {
-                    showMessage("当前已是最新版本 v$current")
+                    showMessage("当前已是最新版本 v$current（${checked.channel.label}）")
                 }
             } catch (e: NoReleaseException) {
                 if (!quiet) showMessage("还没有可更新的版本")
             } catch (e: Exception) {
-                // 网络失败、超时、GitHub 限流或返回异常内容都归到这一类，只给用户可读提示。
+                // 网络失败、超时、限流或返回异常内容都归到这一类，只给用户可读提示。
                 android.util.Log.w("AppViewModel", "检查更新失败", e)
                 if (!quiet) showMessage(updateErrorMessage(e))
             } finally {
@@ -2266,7 +2270,11 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         // 云端同样只取最近若干版，合并后按版本号倒序，未发版的本地条目自然排在最前。
         viewModelScope.launch(Dispatchers.IO) {
             runCatching {
-                val remote = GitHubUpdater.releaseNotes(GitHubUpdater.fetchReleases(), limit = MAX_CHANGELOG_VERSIONS)
+                val channel = UpdateChannel.fromKey(_state.value.settings.updateChannel)
+                val remote = GitHubUpdater.releaseNotes(
+                    GitHubUpdater.fetchReleases(channel),
+                    limit = MAX_CHANGELOG_VERSIONS
+                )
                 if (remote.isEmpty()) return@runCatching
                 val known = remote.map { it.version }.toSet()
                 val localOnly = local.filter { it.version.isNotBlank() && it.version !in known }
@@ -2469,12 +2477,16 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    /** 打开 GitHub Releases 页面，用于查看 50 版之前的更新日志。 */
+    /** 打开当前渠道的 Releases 页面，用于查看更早版本的更新日志。 */
     fun openReleasesPage() {
+        val channel = _state.value.updateInfo?.channel
+            ?: UpdateChannel.fromKey(_state.value.settings.updateChannel)
+        val url = "${channel.pageBase}/releases"
         runCatching {
+            if (!GitHubUpdater.isAllowedDownloadUrl(url)) return
             val intent = android.content.Intent(
                 android.content.Intent.ACTION_VIEW,
-                android.net.Uri.parse(GitHubUpdater.RELEASES_PAGE)
+                android.net.Uri.parse(url)
             ).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
             app.startActivity(intent)
         }.onFailure { showMessage("没有可用的浏览器") }

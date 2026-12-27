@@ -10,6 +10,7 @@ import kotlinx.serialization.json.Json
 import java.io.File
 import java.io.InputStream
 import java.net.HttpURLConnection
+import java.net.URI
 import java.net.URL
 import java.security.MessageDigest
 
@@ -18,7 +19,7 @@ data class GitHubAsset(
     val name: String = "",
     @SerialName("browser_download_url") val downloadUrl: String = "",
     val size: Long = 0,
-    /** GitHub Release API 提供的 `sha256:<hex>`。 */
+    /** GitHub Release API 提供 `sha256:<hex>`；Gitee 的 Release API 不提供。 */
     val digest: String = ""
 )
 
@@ -30,6 +31,8 @@ data class GitHubRelease(
     val draft: Boolean = false,
     val prerelease: Boolean = false,
     @SerialName("published_at") val publishedAt: String = "",
+    /** Gitee 用 `created_at` 表示发布时间。 */
+    @SerialName("created_at") val createdAt: String = "",
     @SerialName("html_url") val htmlUrl: String = "",
     val assets: List<GitHubAsset> = emptyList()
 )
@@ -57,16 +60,10 @@ class BadPayloadException : UpdateException("更新服务返回内容异常")
 /** 下载安装包失败（地址不合法、被劫持、内容不像 APK）。消息可直接展示给用户。 */
 class UpdateDownloadException(message: String) : UpdateException(message)
 
-/** 通过 GitHub Releases API 检查并下载新版本。 */
+/** 通过 Gitee / GitHub Releases 检查并下载新版本；首选渠道失败自动回退。 */
 object GitHubUpdater {
     const val REPO = "yaoahos/MySafePass"
     const val RELEASES_PAGE = "https://github.com/$REPO/releases"
-
-    /** 只取最新一版，用于检查更新；比拉整页列表省流量，也少烧限流配额。 */
-    private const val LATEST_API = "https://api.github.com/repos/$REPO/releases/latest"
-
-    /** 更新日志要列多版，才需要列表接口。 */
-    private const val RELEASES_API = "https://api.github.com/repos/$REPO/releases?per_page=50"
 
     private const val USER_AGENT = "MySafePass-Android"
 
@@ -83,18 +80,21 @@ object GitHubUpdater {
     private const val MAX_JSON_BYTES = 4L * 1024 * 1024
 
     /**
-     * 只允许从 GitHub 的域名取安装包。
+     * 只允许从 Gitee / GitHub 的白名单域名取安装包；每一跳重定向都复核。
      *
-     * `release-assets.githubusercontent.com` 是现役的资产分发域名：`github.com/.../releases/download/...`
-     * 会 302 到这里。少了它，重定向第一跳就会被判成「地址无效」。
-     * `objects.` / `github-releases.` 是旧域名，保留兼容老版本的跳转。
+     * `gitee.com` 的 releases/download 会 302 到 `attach_files`，再 302 到
+     * `foruda.gitee.com`；GitHub 会 302 到 `release-assets.githubusercontent.com`。
+     * 采用精确域名匹配，避免 `https://gitee.com@evil.com` 一类伪装绕过。
      */
-    private val ALLOWED_HOSTS = listOf(
+    private val ALLOWED_HOSTS = setOf(
         "github.com",
         "api.github.com",
         "objects.githubusercontent.com",
         "github-releases.githubusercontent.com",
-        "release-assets.githubusercontent.com"
+        "release-assets.githubusercontent.com",
+        "gitee.com",
+        "api.gitee.com",
+        "foruda.gitee.com"
     )
 
     private val json = Json {
@@ -102,18 +102,46 @@ object GitHubUpdater {
         isLenient = true
     }
 
-    /** 拉取最新版本（单条）。 */
-    fun fetchLatest(attempts: Int = 3): GitHubRelease {
-        val text = fetchWithRetry(LATEST_API, attempts)
+    /** 按渠道顺序拉取最新版本（单条），首选渠道无发布或没有可用 APK 时自动回退。 */
+    fun fetchLatest(channel: UpdateChannel = UpdateChannel.GITHUB, attempts: Int = 3): CheckedRelease {
+        var lastError: Exception? = null
+        for (ch in UpdateChannel.orderedFrom(channel)) {
+            try {
+                val release = fetchLatestOne(ch, attempts)
+                val apk = release.assets.firstOrNull { it.name.endsWith(".apk", ignoreCase = true) }
+                if (apk == null || !isAllowedDownloadUrl(apk.downloadUrl)) {
+                    lastError = UpdateDownloadException("${ch.label} 没有提供可用的安装包")
+                    continue
+                }
+                return CheckedRelease(release, ch)
+            } catch (e: Exception) {
+                lastError = e
+            }
+        }
+        throw lastError ?: NoReleaseException()
+    }
+
+    private fun fetchLatestOne(channel: UpdateChannel, attempts: Int): GitHubRelease {
+        val text = fetchWithRetry(channel.api, attempts)
         return runCatching { json.decodeFromString<GitHubRelease>(text) }
             .getOrElse { throw BadPayloadException() }
     }
 
-    /** 拉取发布列表（更新日志用）。 */
-    fun fetchReleases(attempts: Int = 3): List<GitHubRelease> {
-        val text = fetchWithRetry(RELEASES_API, attempts)
-        return runCatching { json.decodeFromString<List<GitHubRelease>>(text) }
-            .getOrElse { throw BadPayloadException() }
+    /** 拉取发布列表（更新日志用），首选渠道失败自动回退。 */
+    fun fetchReleases(channel: UpdateChannel = UpdateChannel.GITHUB, attempts: Int = 3): List<GitHubRelease> {
+        var lastError: Exception? = null
+        for (ch in UpdateChannel.orderedFrom(channel)) {
+            try {
+                val text = fetchWithRetry(ch.releasesApi, attempts)
+                val list = runCatching { json.decodeFromString<List<GitHubRelease>>(text) }
+                    .getOrElse { throw BadPayloadException() }
+                if (list.isNotEmpty()) return list
+                lastError = NoReleaseException()
+            } catch (e: Exception) {
+                lastError = e
+            }
+        }
+        throw lastError ?: NoReleaseException()
     }
 
     /**
@@ -143,7 +171,7 @@ object GitHubUpdater {
             connectTimeout = 15_000
             readTimeout = 20_000
             requestMethod = "GET"
-            setRequestProperty("Accept", "application/vnd.github+json")
+            setRequestProperty("Accept", "application/json")
             setRequestProperty("User-Agent", USER_AGENT)
         }
         try {
@@ -194,11 +222,14 @@ object GitHubUpdater {
                     version = version,
                     name = release.name.ifBlank { "MySafePass $version" },
                     notes = release.body.trim(),
-                    date = release.publishedAt.take(10).replace('-', '/')
+                    date = publishedDate(release).take(10).replace('-', '/')
                 )
             }
 
-    fun toUpdateInfo(release: GitHubRelease): UpdateInfo {
+    fun toUpdateInfo(
+        release: GitHubRelease,
+        channel: UpdateChannel = UpdateChannel.GITHUB
+    ): UpdateInfo {
         val version = normalize(release.tagName)
         val apk = release.assets.firstOrNull { it.name.endsWith(".apk", ignoreCase = true) }
         return UpdateInfo(
@@ -208,28 +239,34 @@ object GitHubUpdater {
             notes = release.body.trim(),
             apkUrl = apk?.downloadUrl.orEmpty(),
             apkDigest = apk?.digest.orEmpty(),
-            pageUrl = release.htmlUrl.ifBlank { "$RELEASES_PAGE/tag/${release.tagName}" },
-            size = apk?.size ?: 0L
+            // Gitee 的 Release API 不返回 html_url，按渠道拼接发布页。
+            pageUrl = release.htmlUrl.ifBlank { "${channel.pageBase}/releases/tag/${release.tagName}" },
+            size = apk?.size ?: 0L,
+            channel = channel
         )
     }
+
+    private fun publishedDate(release: GitHubRelease): String =
+        release.publishedAt.ifBlank { release.createdAt }
 
     /**
      * 下载安装包。
      *
-     * 校验链（缺一不可）：
-     * 1. 地址必须 https 且落在 GitHub 白名单域名；重定向逐跳复核，不跟随到第三方；
-     * 2. 流式下载并限额，逐字节算 SHA-256 与 Release 资产的 digest 比对；
-     * 3. 体积必须与 Release 登记一致，且头两字节必须是 ZIP（APK 就是 zip）。
-     *
-     * 下载完成后 [verifyDownloadedApk] 还会核对包名、签名与版本，防降级。
+     * 校验链：
+     * 1. 地址必须 https 且落在 Gitee / GitHub 白名单域名；重定向逐跳复核，不跟随到第三方；
+     * 2. 流式下载并限额，头两字节必须是 ZIP（APK 就是 zip）；
+     * 3. GitHub 资产额外逐字节比对 SHA-256 与大小；Gitee API 不提供 digest/size，
+     *    依赖白名单与 [verifyDownloadedApk] 的包名、签名、防降级校验。
      */
     fun download(info: UpdateInfo, target: File, onProgress: (Int) -> Unit) {
         var currentUrl = info.apkUrl
         requireDownloadUrl(currentUrl)
         val expectedHash = sha256FromDigest(info.apkDigest)
-            ?: throw UpdateDownloadException("更新源未提供安装包校验值，请到下载页手动安装")
-        val expectedSize = info.size
-        if (expectedSize <= 0 || expectedSize > MAX_APK_BYTES) {
+        if (info.channel == UpdateChannel.GITHUB && expectedHash == null) {
+            throw UpdateDownloadException("更新源未提供安装包校验值，请到下载页手动安装")
+        }
+        val expectedSize = info.size.takeIf { it > 0 }
+        if (expectedSize != null && expectedSize > MAX_APK_BYTES) {
             throw UpdateDownloadException("安装包大小信息异常，已取消下载")
         }
 
@@ -273,7 +310,9 @@ object GitHubUpdater {
                             val read = input.read(buffer)
                             if (read <= 0) break
                             downloaded += read
-                            if (downloaded > expectedSize || downloaded > MAX_APK_BYTES) {
+                            if (downloaded > MAX_APK_BYTES ||
+                                (expectedSize != null && downloaded > expectedSize)
+                            ) {
                                 throw UpdateDownloadException("安装包大小异常，已取消下载")
                             }
                             md.update(buffer, 0, read)
@@ -292,9 +331,13 @@ object GitHubUpdater {
                 val actualHash = md.digest().joinToString("") { byte ->
                     (byte.toInt() and 0xff).toString(16).padStart(2, '0')
                 }
-                if (actualHash != expectedHash || downloaded != expectedSize ||
-                    downloaded < MIN_APK_BYTES || !looksLikeZip(target)
-                ) {
+                if (downloaded < MIN_APK_BYTES || !looksLikeZip(target)) {
+                    throw UpdateDownloadException("安装包校验失败，已取消下载")
+                }
+                if (expectedHash != null && actualHash != expectedHash) {
+                    throw UpdateDownloadException("安装包校验失败，已取消下载")
+                }
+                if (expectedSize != null && downloaded != expectedSize) {
                     throw UpdateDownloadException("安装包校验失败，已取消下载")
                 }
                 onProgress(100)
@@ -308,15 +351,12 @@ object GitHubUpdater {
         }
     }
 
-    /** 只有 https 且落在 [ALLOWED_HOSTS] 的地址才放行；下载的每一跳都要过这一关。 */
-    internal fun isAllowedDownloadUrl(url: String): Boolean {
-        if (!url.startsWith("https://")) return false
-        val host = url.removePrefix("https://")
-            .substringBefore('/')
-            .substringBefore('?')
-            .substringBefore('#')
-        return ALLOWED_HOSTS.any { host.equals(it, ignoreCase = true) }
-    }
+    /** 只有 https 且精确命中 [ALLOWED_HOSTS] 的地址才放行；下载的每一跳都要过这一关。 */
+    internal fun isAllowedDownloadUrl(url: String): Boolean = runCatching {
+        val uri = URI.create(url)
+        uri.scheme?.equals("https", ignoreCase = true) == true &&
+            ALLOWED_HOSTS.any { uri.host?.equals(it, ignoreCase = true) == true }
+    }.getOrDefault(false)
 
     private fun requireDownloadUrl(url: String) {
         if (!isAllowedDownloadUrl(url)) throw UpdateDownloadException("安装包地址无效")

@@ -36,7 +36,7 @@ class GitHubUpdaterTest {
     }
 
     @Test
-    fun `非 GitHub 域名与明文地址被拒绝`() {
+    fun `非白名单域名与明文地址被拒绝`() {
         assertFalse(GitHubUpdater.isAllowedDownloadUrl("https://evil.example.com/x.apk"))
         assertFalse(GitHubUpdater.isAllowedDownloadUrl("http://github.com/x.apk"))
         assertFalse(GitHubUpdater.isAllowedDownloadUrl(""))
