@@ -4,12 +4,12 @@ MySafePass 是一个离线优先的密码管理器。当前提供 Android 客户
 
 - 项目名：`MySafePass`
 - 包名：`com.yaoahos.mysafepass`
-- 正式版本：`1.0.3`（versionCode 4）
+- 正式版本：`1.0.4`（versionCode 5）
 - 最低系统：Android 8.0（API 26）
 - 目标系统：Android 15（API 35）
-- 正式 APK：`MySafePass-1.0.3-release.apk`
-- APK 大小：3,880,342 字节
-- SHA-256：`9B1385DE5C8C8692756923D67BA06EAAC8B3183B90F9D88CFBCD3BDAEF210B86`
+- 正式 APK：`MySafePass-1.0.4-release.apk`
+- APK 大小：3,880,666 字节
+- SHA-256：`4A6DA719AC9B9A8071F6EEBFF239370F1751A25A2716A0A078B51CF7F9B3D973`
 - 发布下载：[Releases](https://github.com/yaoahos/MySafePass/releases)
 
 > 本项目为独立实现，未使用任何第三方应用的源代码；界面与交互仅作设计参考。
@@ -175,7 +175,7 @@ gradlew.bat :core:test :apps:android:assembleDebug
 产物：
 
 ```text
-apps/android/build/outputs/apk/debug/MySafePass-1.0.3-debug.apk
+apps/android/build/outputs/apk/debug/MySafePass-1.0.4-debug.apk
 ```
 
 ### 4. 正式构建
@@ -233,21 +233,21 @@ release 构建已启用代码压缩与资源收缩，并只保留真机 ABI：
 产物（文件名由 Gradle 按 `MySafePass-<版本>-<变体>.apk` 规则生成，无需再改名）：
 
 ```text
-apps/android/build/outputs/apk/release/MySafePass-1.0.3-release.apk
+apps/android/build/outputs/apk/release/MySafePass-1.0.4-release.apk
 ```
 
 ### 5. 校验 APK
 
 ```bat
-apksigner.bat verify --verbose MySafePass-1.0.3-release.apk
-aapt.exe dump badging MySafePass-1.0.3-release.apk
+apksigner.bat verify --verbose MySafePass-1.0.4-release.apk
+aapt.exe dump badging MySafePass-1.0.4-release.apk
 ```
 
 当前正式包的校验结果：
 
 - `package: com.yaoahos.mysafepass`
-- `versionCode: 4`
-- `versionName: 1.0.3`
+- `versionCode: 5`
+- `versionName: 1.0.4`
 - `application-label: MySafePass`
 - APK Signature Scheme v2：通过
 - 权限：`INTERNET`、`USE_BIOMETRIC`、`USE_FINGERPRINT`、`POST_NOTIFICATIONS`、`REQUEST_INSTALL_PACKAGES`、`CAMERA`（仅扫码录入动态验证码时使用，可拒绝并从相册选图）
@@ -365,6 +365,17 @@ Gradle 模块路径：
 ---
 
 ## 十、版本记录
+
+**2026/12/27 · 1.0.4**
+- 新增：Gitee 更新渠道，不可用时自动回退 GitHub
+- 优化：关于页更新区块顺序与文案，简化启动检查及当前版本说明
+- 优化：安装包下载校验，补充 Gitee 渠道域名白名单与文件头、体积及签名一致性检查
+- 优化：弹窗容器外观与按钮配色，统一底色、描边与圆角
+- 优化：设置项按压亮片覆盖整行并与卡片边界对齐
+- 优化：「默认展示」改为弹窗选项，单选弹窗点选即生效并以主题色对勾标识
+- 优化：条目与标签多选改为右侧方框标记
+- 优化：选择型弹窗选项补齐按压亮片与描边
+- 修复：长按取消选择型弹窗时误选中选项
 
 **2026/12/24 · 1.0.3**
 - 优化：底栏切换转场时长统一为 240ms
