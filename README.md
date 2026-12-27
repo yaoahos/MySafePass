@@ -254,8 +254,9 @@ aapt.exe dump badging MySafePass-1.0.4-release.apk
 
 ### 6. 测试
 
-- `:core:test` 覆盖加密、密码库容器、WebDAV 客户端、XML 导入导出、TOTP（RFC 6238 向量）、工具函数等。
-- 当前核心测试 98 项全部通过（含加密、容器、同步、XML 导入导出、TOTP RFC 6238 向量、二维码解码与图标归一化），应用层单元测试另行单独跑。
+```bat
+gradlew.bat :core:test :apps:android:testDebugUnitTest
+```
 
 ---
 
